@@ -304,7 +304,8 @@ Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄�
 
 ## 10. ไฟล์และ Git
 - Repo ที่ root `Flashback_Claude_MCP/` โดย `.gitignore` ตัด `Flashback/` ออก (license ห้ามแจกต่อ)
-- Commit ในนามผู้ใช้ ต่อท้ายด้วย Co-Authored-By ของ Claude
+- Repo: `github.com/kickcat/flashback-mcp` (private)
+- Commit ในนามผู้ใช้ (`Kickcat.dev`, อีเมล noreply ของ GitHub) ต่อท้ายด้วย Co-Authored-By ของ Claude
 
 ## 11. หน้าต่าง Claude Log ในเกม
 - เป็นหน้าต่าง ImGui ใน Flashback editor เปิด/ปิดได้จากเมนู Windows แบบเดียวกับ `PlayerListWindow`
@@ -317,5 +318,4 @@ Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄�
 Claude ไม่ export หมายเหตุสำหรับผู้ใช้: ถ้าอยากได้เสียงแยกซ้าย/ขวา ต้องติ๊ก **Stereo Audio** ในหน้าต่าง Export เพราะค่าเริ่มต้นของ Flashback คือ mono (`stereoAudio = false`) ใช้ได้กับ AAC
 
 ## 13. คำถามที่ยังเปิดอยู่
-- ชื่อและอีเมลที่จะใช้ commit (GitHub username / noreply email)
-- วิธี push จาก VPS: ตอนนี้ VPS ไม่มี `gh` และยังไม่ได้ตั้ง git identity
+- ลง JDK 25 บน VPS (ต้องใช้ `sudo`) หรือ build ด้วย GitHub Actions
