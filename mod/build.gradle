@@ -1,0 +1,44 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+base {
+    archivesName = 'flashback-mcp'
+}
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup('maven.modrinth')
+        }
+    }
+}
+
+sourceSets {
+    main {
+        // Shared protocol, MCP and planning code is compiled straight into the mod jar.
+        java.srcDir('../common/src/main/java')
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+
+    // Flashback is required at runtime but never bundled (its license forbids redistribution).
+    compileOnly "maven.modrinth:flashback:${rootProject.flashback_modrinth_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+}
+

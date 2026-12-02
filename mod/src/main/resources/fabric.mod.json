@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "flashback-mcp",
+  "version": "${version}",
+  "name": "flashback-mcp",
+  "description": "Lets Claude Code arrange Flashback replay timelines over MCP: markers, camera keyframes, in/out, scenes and visuals. Requires Flashback.",
+  "authors": ["Kickcat.dev"],
+  "contact": {
+    "sources": "https://github.com/kickcat/flashback-mcp"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.kickcat.flashbackmcp.FlashbackMcpMod"]
+  },
+  "mixins": ["flashback-mcp.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": ">=26.2 <26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "flashback": ">=0.43.0 <0.44.0"
+  }
+}
