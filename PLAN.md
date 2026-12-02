@@ -216,37 +216,39 @@ claude mcp add --transport http flashback http://127.0.0.1:8765/mcp --header "Au
 
 ## 7. Phases
 
-### Phase 1 — MVP
-- [ ] Git repo + `.gitignore` (ไม่รวม `Flashback/`, build output, ไฟล์ replay)
-- [ ] ตั้งโปรเจกต์ Fabric Loom (MC 26.2), Flashback jar จาก Modrinth เป็น compile-only dependency
-- [ ] Version check + ปิด tool ที่ใช้ไม่ได้
-- [ ] Relay บน VPS + ม็อดต่อออกไปหา relay (ข้อ 9) และโหมดต่อตรงสำหรับ dev
-- [ ] Token อัตโนมัติ, error `game offline` ที่ตอบกลับเร็ว
-- [ ] ระบบ job สำหรับงานยาว
-- [ ] Dispatcher ไป render thread + lock helper + undo helper
-- [ ] หน้าต่าง Claude Log ใน editor (ข้อ 11)
-- [ ] Tools: `get_status`, `get_timeline`, `seek`/`play`/`pause`/`set_speed`, `screenshot` (offscreen), `get_camera`/`set_camera`, `list_entities`/`get_entity`, `set_in_out`, markers, `add/edit/remove_keyframe` (Camera, FOV), scenes, `undo`/`redo`
-- [ ] ทดสอบ: build jar บน VPS แล้วผู้ใช้ลาก jar ไปใส่โฟลเดอร์ `mods` เอง ทดสอบทั้งบน Windows และ Linux
+สถานะ ณ 2026-12-02: Phase 1–4 เสร็จและทดสอบในเกมจริงแล้ว (ดูข้อ 14) เหลือ Phase 5
 
-### Phase 2 — Visuals และผู้เล่น
-- [ ] `get/set_visuals`, `set_player_options`, `set_filters`, `set_audio_source`
-- [ ] Keyframe ครบทุกชนิด (Orbit, TrackEntity, Shake, Tickrate, Freeze, TimeOfDay ฯลฯ)
-- [ ] `set_shader` (Iris), `set_game_option`
+### Phase 1 — MVP ✅
+- [x] Git repo + `.gitignore` (ไม่รวม `Flashback/`, build output, ไฟล์ replay)
+- [x] โปรเจกต์ Fabric Loom 1.19.7 (MC 26.2, Gradle 9.9.3), Flashback 0.43.6 จาก Modrinth เป็น compile-only
+- [x] Version check (เตือนใน log ถ้า Flashback ไม่ใช่ 0.43.x) + tool ที่ไม่เข้ากันตอบ error แทนการ crash
+- [x] Relay บน VPS + ม็อดต่อออกไปหา relay, โหมดต่อตรง (`mode: "direct"`) สำหรับ dev
+- [x] Token, error `game offline` ตอบทันที
+- [x] ระบบ job สำหรับงานยาว (`job_status`, `wait_job`, `cancel_job`, `list_jobs`)
+- [x] Dispatcher ไป client thread + lock helper + undo (ทุกคำสั่งแก้ไข = 1 undo step ชื่อ "Claude: ...")
+- [x] หน้าต่าง Claude Log ใน editor (ข้อ 11)
+- [x] Tools: status, seek/play/pause/speed, camera, entities, in/out, markers, keyframes ทุกชนิด, scenes, undo/redo, `list_replays`/`open_replay`, `recording`
+- [ ] ผู้ใช้ทดสอบบนเครื่องจริง Windows และ Linux
 
-### Phase 3 — ตรวจภาพ
-- [ ] `sample_frames` (render offscreen ไม่ใช่ export)
-- [ ] แปลง tick กับเวลาจริงผ่าน `RealTimeMapping`
+### Phase 2 — Visuals และผู้เล่น ✅
+- [x] `get/set_visuals`, `set_player_options` (รวม audio source), `set_filters`
+- [x] Keyframe ครบ: camera, orbit, track entity, FOV, tickrate, freeze, time of day, shake, timelapse และ JSON ดิบ
+- [x] `shaders` (Iris ผ่าน reflection), `get/set_game_options`
 
-### Phase 4 — ระดับสูง
-- [ ] Offline packet reader + event extractor → `scan_replay` แบบทีละก้อน, ส่ง progress ระหว่างทาง, ทำต่อจากจุดเดิมได้ (replay ยาวถึง 1.5 ชั่วโมง)
-- [ ] ส่งผล scan ไป cache บน VPS
-- [ ] เรขาคณิต: projection, raycast, collision, เช็กพื้นที่ที่อัดไว้
-- [ ] `make_shot` presets
-- [ ] `preview_shot`, `top_down_map`
+### Phase 3 — ตรวจภาพ ✅
+- [x] `screenshot`, `sample_frames`, `top_down_map` ใช้ exporter ของ Flashback เอง (PNG sequence ชั่วคราว) ภาพตรงกับตอน export จริง
+
+### Phase 4 — ระดับสูง ✅
+- [x] `scan_replay`: เร่ง replay ไปข้างหน้าทีละ 400 tick (Flashback เล่นทุก packet เมื่อกระโดดไม่เกิน 60 วิ) แล้วดัก packet + เก็บตำแหน่งผู้เล่นด้วย mixin แทนการอ่านไฟล์เอง
+- [x] ผล scan เก็บใน `config/flashback-mcp/scans/` และส่งขึ้น cache บน relay
+- [x] เรขาคณิต: projection, raycast, collision, เช็กพื้นที่ว่าง
+- [x] `make_shot` 8 แบบ พร้อมภาพ preview (แทน `preview_shot`)
+- [x] `find_highlights`, `query_events`, `get_trajectory`
 
 ### Phase 5 — เสริม (ทีหลัง)
 - [ ] `detect_beats` (ffmpeg/aubio)
-- [ ] เตรียมแจกให้เพื่อน: หน้าตั้งค่า, เอกสารติดตั้ง, relay รองรับหลายผู้ใช้
+- [ ] HTTPS ให้ relay (ผ่าน Cloudflare/nginx) แทน HTTP + token
+- [ ] เตรียมแจกให้เพื่อน: หน้าตั้งค่า, relay รองรับหลายผู้ใช้
 - [ ] Skill สำหรับ Claude Code (ผู้ใช้เขียนเอง): แนวคลิป, ระดับอิสระ, workflow
 
 ---
@@ -279,7 +281,7 @@ claude mcp add --transport http flashback http://127.0.0.1:8765/mcp --header "Au
 - พร้อมแบ่งให้เพื่อนใช้ในอนาคต
 
 ```
-Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄──WebSocket ขาออก── flashback-mcp (เกมที่บ้าน)
+Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄──HTTP long-poll ขาออก── flashback-mcp (เกมที่บ้าน)
 ```
 
 | ส่วน | อยู่ที่ |
@@ -288,7 +290,7 @@ Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄�
 | Minecraft + Flashback + `flashback-mcp`, ไฟล์ replay, export, ffmpeg | คอมพิวเตอร์ที่บ้าน (Windows หรือ Linux) |
 | การสั่งงาน | โทรศัพท์ผ่าน Remote Control |
 
-- ม็อดต่อออกไปหา relay ด้วย token ผ่าน `wss://` (TLS) หรือผ่าน Tailscale
+- ม็อดต่อออกไปหา relay ด้วย HTTP long-poll + bearer token ที่ `http://YOUR-SERVER-IP:8766` (เปิดพอร์ตใน ufw แล้ว) ใช้ HTTP ธรรมดาเพื่อไม่ต้องมี library เพิ่ม; HTTPS เป็นงาน Phase 5
 - Relay ฟัง MCP ที่ `127.0.0.1` บน VPS เท่านั้น
 - เกมไม่ได้ต่ออยู่: tool ตอบ `game offline` ทันที ส่วน `get_status` บอกเวลาที่เห็นครั้งล่าสุด
 - Tool ที่อ่าน cache (ผล scan, marker, รายชื่อผู้เล่น) ใช้ได้แม้เกมปิด เพื่อวางแผนล่วงหน้า
@@ -318,4 +320,17 @@ Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄�
 Claude ไม่ export หมายเหตุสำหรับผู้ใช้: ถ้าอยากได้เสียงแยกซ้าย/ขวา ต้องติ๊ก **Stereo Audio** ในหน้าต่าง Export เพราะค่าเริ่มต้นของ Flashback คือ mono (`stereoAudio = false`) ใช้ได้กับ AAC
 
 ## 13. คำถามที่ยังเปิดอยู่
-- ลง JDK 25 บน VPS (ต้องใช้ `sudo`) หรือ build ด้วย GitHub Actions
+- (ปิดแล้ว) JDK: ลง openjdk 25 บน VPS แล้ว build บน VPS ได้
+
+## 14. Deployment และผลทดสอบ (2026-12-02)
+
+**Relay บน VPS**
+- jar: `~/.local/share/flashback-mcp-relay/flashback-mcp-relay.jar`, config + token: `~/.config/flashback-mcp-relay/config.json` (chmod 600)
+- systemd: `flashback-mcp-relay.service` (เปิดเองตอนบูต, `-Xmx96m`)
+- Claude Code: `claude mcp add --scope user --transport http flashback http://127.0.0.1:8765/mcp --header "Authorization: Bearer <token>"`
+- ดู token: `python3 -c 'import json;print(json.load(open("/home/kickcat/.config/flashback-mcp-relay/config.json"))["token"])'`
+
+**ทดสอบแล้ว**
+- Unit/integration 23 tests: shot planner, highlight finder, MCP JSON-RPC, relay end-to-end, RelayClient ตัวจริงกับ relay ตัวจริง (รวม reconnect และ token ผิด)
+- ในเกมจริงแบบ headless (Xvfb, MC 26.2 + Fabric API + Flashback 0.43.6): ม็อดโหลด, mixin ทำงาน, ต่อ relay ได้, อัด replay, เปิด replay, ทุก tool ทำงานผ่าน MCP, screenshot/sample_frames/top_down ได้ภาพจริง, make_shot orbit ได้ภาพ preview ถูกต้อง, เมนู Claude Log และหน้าต่าง log แสดงผลถูก
+- ยังไม่ได้ทดสอบ: Iris (ไม่ได้ลงตอนทดสอบ), replay ยาวที่มีการต่อสู้จริง, Windows

@@ -42,3 +42,20 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
+
+// Dev-only: run the client with Flashback for smoke tests (not bundled in the jar).
+dependencies {
+    localRuntime "maven.modrinth:flashback:${rootProject.flashback_modrinth_version}"
+}
+
+loom {
+    runs {
+        client {
+            vmArgs '-Xmx1100m', '-Xss2m'
+            programArgs '--width', '854', '--height', '480'
+            if (project.hasProperty('quickPlay')) {
+                programArgs '--quickPlaySingleplayer', project.property('quickPlay')
+            }
+        }
+    }
+}

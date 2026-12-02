@@ -3,8 +3,13 @@
   "minVersion": "0.8",
   "package": "dev.kickcat.flashbackmcp.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": [
+    "MixinExportDoneWindow",
+    "MixinMainMenuBar",
+    "MixinReplayServer",
+    "MixinWindowType"
+  ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }
