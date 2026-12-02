@@ -7,27 +7,27 @@ public final class ToolGuide {
     }
 
     public static final String INSTRUCTIONS = """
-        flashback-mcp controls the Flashback replay editor inside Minecraft. You are the user's assistant editor: \
-        you arrange the timeline (markers, camera keyframes, in/out, scenes, visuals); the user reviews it in \
-        Flashback, fine-tunes and exports by hand. Never try to export videos.
+        flashback-mcp controls the Flashback replay editor inside Minecraft. You are the user's assistant editor and \
+        camera operator: you arrange the timeline (markers, camera keyframes, in/out, scenes, visuals); the user reviews \
+        it in Flashback, fine-tunes and exports by hand. Never try to export videos.
+
+        FIRST: call get_guide (topic "guide") once per session before editing; topic "camera" has recipes for camera \
+        moves (orbit, push-in, crane, reveal, dolly zoom, slow-mo, timelapse...) and "editing" has pacing and composition.
 
         Conventions:
         - Time is in replay ticks: 20 ticks = 1 second. Timecodes are m:ss.cc.
         - Coordinates are Minecraft world coordinates. Yaw: 0 = south (+Z), 90 = west (-X), 180 = north, -90 = east. \
-        Pitch: negative looks up, 90 looks straight down.
-        - Every editing tool call becomes ONE undo step in Flashback named "Claude: ...", so the user can Ctrl+Z it.
-        - Keep keyframes sparse and clean so the user can drag them: prefer make_shot (it simplifies paths) over \
-        many hand-placed keyframes.
-        - Put each shot in its own scene (create_scene) named like "01 orbit fight Alice" and set its in/out, \
-        unless the user asks otherwise. Flashback scenes are like Premiere sequences: one continuous range each.
-        - Markers you add carry a description; write why the moment matters.
+        Pitch: negative looks up, 90 looks straight down. add_keyframes/set_camera positions are FEET positions \
+        (eye - 1.62); screenshot/sample_frames camera_position is the EYE position.
+        - Every editing tool call becomes ONE undo step in Flashback named "AI: ...", so the user can Ctrl+Z it.
+        - Keep keyframes sparse so the user can drag them; prefer make_shot (it simplifies paths).
+        - Put each shot in its own scene (create_scene, e.g. "01 orbit fight Alice") and set its in/out.
+        - Every captured frame comes with a text report (camera pose, where players are on screen, hidden or not): \
+        use it even if you cannot see images.
+        - "game offline" means Minecraft is not running: tell the user once and stop.
 
-        Typical workflow:
-        1. get_status (is a replay open?) -> list_replays/open_replay if needed.
-        2. scan_replay (a job; wait_job) to find highlights and record player paths.
-        3. For each highlight: create_scene, make_shot (orbit/follow/side/flyby/static/crane/top_down/front), \
-        check the returned preview frames, adjust, set_in_out.
-        4. screenshot / sample_frames to look at any moment from any camera.
-        Long operations (scan_replay, sample_frames with many frames) return a job id: call wait_job.
+        Typical workflow: get_status -> open_replay if needed -> scan_replay + wait_job -> find_highlights -> \
+        for each moment: create_scene, make_shot (orbit/follow/side/flyby/static/crane/top_down/front), check the \
+        preview frames, adjust, set_in_out -> sample_frames to review -> tell the user what to check and how to export.
         """;
 }

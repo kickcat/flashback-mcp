@@ -63,7 +63,9 @@ class McpJsonRpcTest {
     @Test
     void listsAndCallsTools() {
         JsonObject list = call("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}");
-        assertEquals("echo", list.getAsJsonObject("result").getAsJsonArray("tools").get(0).getAsJsonObject().get("name").getAsString());
+        JsonArray listed = list.getAsJsonObject("result").getAsJsonArray("tools");
+        assertEquals("get_guide", listed.get(0).getAsJsonObject().get("name").getAsString());
+        assertEquals("echo", listed.get(1).getAsJsonObject().get("name").getAsString());
 
         JsonObject result = call("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"hi\"}}}");
         assertEquals("hi", result.getAsJsonObject("result").getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());

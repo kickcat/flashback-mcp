@@ -126,6 +126,12 @@ public final class FrameCapture {
             finish(null);
         }
 
+        if (!QUEUE.isEmpty() && FB.inReplay() && !settled()) {
+            // The previous capture's seek back is still running: starting now would leave Flashback's
+            // loading screen up, its UI would never hand over, and the export would never run.
+            return;
+        }
+
         if (QUEUE.isEmpty() || Flashback.EXPORT_JOB != null || !FB.inReplay()) {
             if (!QUEUE.isEmpty() && !FB.inReplay()) {
                 for (Iterator<Request> it = QUEUE.iterator(); it.hasNext(); ) {
@@ -144,6 +150,19 @@ public final class FrameCapture {
             active = null;
             activeJob = null;
         }
+    }
+
+    private static int settleTicks;
+
+    /** True once no seek is pending and no loading screen is shown for a few ticks in a row. */
+    private static boolean settled() {
+        Minecraft mc = Minecraft.getInstance();
+        ReplayServer server = Flashback.getReplayServer();
+        boolean busy = mc.gui.screen() instanceof net.minecraft.client.gui.screens.ProgressScreen
+            || mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen
+            || (server != null && (server.jumpToTick >= 0 || server.isProcessingSnapshot || server.fastForwarding));
+        settleTicks = busy ? 0 : settleTicks + 1;
+        return settleTicks >= 3;
     }
 
     private static void start(Request request) throws IOException {
@@ -200,6 +219,7 @@ public final class FrameCapture {
         active = null;
         activeJob = null;
         activeDir = null;
+        settleTicks = 0;
 
         restoreCamera();
 

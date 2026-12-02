@@ -48,6 +48,20 @@ public final class GameEndpoint {
         this.executor.shutdownNow();
     }
 
+    private long lastRejectLog;
+
+    /** One line per connection event, for journalctl; wrong-token spam is limited to one per minute. */
+    private synchronized void logEvent(String message) {
+        if (message.startsWith("rejected")) {
+            long now = System.currentTimeMillis();
+            if (now - this.lastRejectLog < 60_000) {
+                return;
+            }
+            this.lastRejectLog = now;
+        }
+        System.out.println(java.time.LocalDateTime.now().withNano(0) + " " + message);
+    }
+
     public int port() {
         return this.server.getAddress().getPort();
     }
@@ -55,6 +69,7 @@ public final class GameEndpoint {
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
             if (!McpHttpServer.HttpAuth.bearerMatches(exchange.getRequestHeaders().getFirst("Authorization"), this.token)) {
+                logEvent("rejected a game connection with a wrong token from " + exchange.getRemoteAddress().getAddress().getHostAddress());
                 send(exchange, 401, "{\"error\":\"unauthorized\"}");
                 return;
             }
@@ -65,6 +80,7 @@ public final class GameEndpoint {
             if (path.equals(RelayProtocol.HELLO) && exchange.getRequestMethod().equals("POST")) {
                 JsonObject body = readJson(exchange);
                 String newSession = this.hub.hello(body);
+                logEvent("game connected from " + exchange.getRemoteAddress().getAddress().getHostAddress() + " " + body.get("client"));
                 JsonObject response = new JsonObject();
                 response.addProperty("session", newSession);
                 send(exchange, 200, response.toString());
@@ -105,6 +121,7 @@ public final class GameEndpoint {
                 }
                 case RelayProtocol.BYE -> {
                     this.hub.bye();
+                    logEvent("game disconnected");
                     send(exchange, 200, "{\"ok\":true}");
                 }
                 default -> send(exchange, 404, "{\"error\":\"not found\"}");

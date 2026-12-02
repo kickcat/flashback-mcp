@@ -19,3 +19,15 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+
+// The Claude Code skill doubles as the MCP guide for every AI client: bundle it as resources
+// (served through get_guide, resources/* and prompts/*) in the mod and relay jars.
+def docsOut = layout.buildDirectory.dir('generated/docs')
+tasks.register('syncDocs', Sync) {
+    from(rootProject.file('skills/flashback-director')) {
+        include 'SKILL.md', 'references/*.md'
+    }
+    into docsOut.map { it.dir('flashback-mcp/docs/flashback-director') }
+}
+sourceSets.main.resources.srcDir(docsOut)
+processResources.dependsOn 'syncDocs'

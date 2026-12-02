@@ -16,12 +16,17 @@ public final class ModConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
+    public static final String LOCAL = "local";
+    public static final String RELAY = "relay";
+    public static final String OFF = "off";
+
     /**
-     * "relay": connect out to the relay (Claude Code on another machine, e.g. a VPS).
-     * "direct": open an MCP endpoint on this machine (Claude Code on the same computer).
+     * "local" (default): open an MCP endpoint on this computer for AI clients on the same machine
+     * ("direct" is accepted as an old name).
+     * "relay": connect out to a relay (AI client on another machine, e.g. a VPS).
      * "off": do nothing.
      */
-    public String mode = "relay";
+    public String mode = LOCAL;
 
     /** Relay base URL, e.g. http://your-vps:8766 or https://relay.example.com. */
     public String relayUrl = "http://127.0.0.1:8766";
@@ -29,9 +34,18 @@ public final class ModConfig {
     /** Must match the relay's token (java -jar flashback-mcp-relay.jar --print-token). */
     public String token = "";
 
-    /** Direct mode only. Keep 127.0.0.1 unless you know why not. */
+    /** Local mode: token AI clients must send (generated; the stdio bridge reads it automatically). */
+    public String localToken = "";
+
+    /** Local mode only. Keep 127.0.0.1 unless you know why not (anything else exposes the game to the network). */
     public String directBind = "127.0.0.1";
     public int directPort = 8765;
+
+    /** Default tool set for clients that do not ask for one: "full" or "core" (~20 essential tools). */
+    public String toolProfile = "full";
+
+    /** False until an AI client has connected once; the log window then opens on the Connect tab. */
+    public boolean onboarded = false;
 
     /** Default width of screenshots sent to Claude (height follows 16:9). */
     public int captureWidth = 960;
@@ -60,13 +74,28 @@ public final class ModConfig {
             config = new ModConfig();
         }
         config.path = path;
-        if (config.mode.equals("direct") && (config.token == null || config.token.isBlank())) {
-            byte[] bytes = new byte[24];
-            new SecureRandom().nextBytes(bytes);
-            config.token = HexFormat.of().formatHex(bytes);
+        if (config.mode == null || config.mode.equals("direct")) {
+            config.mode = LOCAL;
+            // 0.1.x stored the direct-mode token in "token".
+            if ((config.localToken == null || config.localToken.isBlank()) && config.token != null && !config.token.isBlank()
+                && (config.relayUrl == null || config.relayUrl.contains("127.0.0.1"))) {
+                config.localToken = config.token;
+            }
+        }
+        if (config.localToken == null || config.localToken.isBlank()) {
+            config.localToken = newToken();
+        }
+        if (config.toolProfile == null) {
+            config.toolProfile = "full";
         }
         config.save();
         return config;
+    }
+
+    public static String newToken() {
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     public void save() {

@@ -37,7 +37,7 @@ public final class CaptureTools {
                 .bool("use_keyframes", "Render through the scene's keyframes (default false)")
                 .integer("width", "Width in pixels (default from config, 960)")
                 .build(),
-            a -> capture(a, 1));
+            a -> capture(a, 1, true));
 
         r.registerAsync("sample_frames",
             "Renders N frames spread evenly over a tick range (default: through the scene's keyframes, i.e. what the shot will look like) and returns them as images. Use to review a shot or skim a moment. Max 12 frames.",
@@ -50,7 +50,7 @@ public final class CaptureTools {
                 .numberArray("look_at", "Point the fixed camera faces")
                 .integer("width", "Width in pixels (default 960)")
                 .required("start_tick", "end_tick").build(),
-            a -> capture(a, Math.max(1, Math.min(12, a.intValue("frames", 6)))));
+            a -> capture(a, Math.max(1, Math.min(12, a.intValue("frames", 6))), false));
 
         r.registerAsync("top_down_map",
             "Renders a straight-down view centred on a point (or the camera) to see the layout of an area: buildings, paths, where players are. height = blocks above the centre (default 60).",
@@ -94,19 +94,19 @@ public final class CaptureTools {
         return Math.max(160, Math.min(1920, width));
     }
 
-    private static CompletableFuture<JsonObject> capture(Args a, int frames) {
+    private static CompletableFuture<JsonObject> capture(Args a, int frames, boolean single) {
         return onClient(() -> {
             FB.requireNotExporting();
             int now = FB.server().getReplayTick();
             FrameCapture.Request request = new FrameCapture.Request();
-            if (frames == 1) {
+            if (single) {
                 request.startTick = FB.clampTick(a.intValue("tick", now));
                 request.endTick = request.startTick;
                 request.applyKeyframes = a.bool("use_keyframes", false);
             } else {
                 request.startTick = FB.clampTick(a.intValue("start_tick"));
                 request.endTick = FB.clampTick(a.intValue("end_tick"));
-                if (request.endTick <= request.startTick) {
+                if (request.endTick < request.startTick || (request.endTick == request.startTick && frames > 1)) {
                     throw new ToolException("end_tick must be after start_tick");
                 }
                 request.applyKeyframes = a.bool("use_keyframes", !a.has("camera_position"));
@@ -117,8 +117,29 @@ public final class CaptureTools {
             request.jpegQuality = (float) FlashbackMcpMod.config().jpegQuality;
             applyCamera(a, request);
             JsonObject info = FrameCapture.describe(request);
-            return FrameCapture.submit(request).thenApply(list -> imagesResult(info, list, request));
+            List<String> reports = reports(request);
+            return FrameCapture.submit(request).thenApply(list -> imagesResult(info, list, request, reports));
         });
+    }
+
+    /** Frame ticks for a request, matching how frames are spread over the range. */
+    static List<Integer> frameTicks(FrameCapture.Request request) {
+        List<Integer> ticks = new java.util.ArrayList<>();
+        int n = Math.max(1, request.frames);
+        int span = request.endTick - request.startTick;
+        for (int i = 0; i < n; i++) {
+            ticks.add(n <= 1 ? request.startTick : request.startTick + (int) Math.round(i * span / (double) (n - 1)));
+        }
+        return ticks;
+    }
+
+    /** Text frame reports; call on the client thread before submitting the capture. */
+    static List<String> reports(FrameCapture.Request request) {
+        try {
+            return dev.kickcat.flashbackmcp.capture.FrameReport.describe(request, frameTicks(request));
+        } catch (Throwable t) {
+            return List.of();
+        }
     }
 
     /** Applies camera_position/yaw/pitch/look_at (eye coordinates) to a capture request. */
@@ -142,14 +163,15 @@ public final class CaptureTools {
         request.pitch = pitch;
     }
 
-    static JsonObject imagesResult(JsonObject info, List<FrameCapture.Frame> frames, FrameCapture.Request request) {
+    static JsonObject imagesResult(JsonObject info, List<FrameCapture.Frame> frames, FrameCapture.Request request, List<String> reports) {
         JsonObject result = ToolResults.json(info);
         int span = request.endTick - request.startTick;
         for (FrameCapture.Frame frame : frames) {
             int tick = frames.size() <= 1 ? request.startTick
                 : request.startTick + (int) Math.round(frame.index() * span / (double) (frames.size() - 1));
+            String report = reports != null && frame.index() < reports.size() ? "\n" + reports.get(frame.index()) : "";
             ToolResults.add(result, ToolResults.textContent("Frame " + (frame.index() + 1) + "/" + frames.size()
-                + " ~tick " + tick + " (" + FB.timecode(tick) + ")"));
+                + " ~tick " + tick + " (" + FB.timecode(tick) + ")" + report));
             ToolResults.add(result, ToolResults.imageContent(frame.data(), frame.mimeType()));
         }
         return result;
@@ -184,7 +206,8 @@ public final class CaptureTools {
             info.addProperty("approxVisibleBlocksX", Math.round(halfHeight * 2 * 16 / 9.0));
             info.addProperty("approxVisibleBlocksZ", Math.round(halfHeight * 2));
             info.addProperty("orientation", "image top = north (-Z), right = east (+X)");
-            return FrameCapture.submit(request).thenApply(list -> imagesResult(info, list, request));
+            List<String> reports = reports(request);
+            return FrameCapture.submit(request).thenApply(list -> imagesResult(info, list, request, reports));
         });
     }
 }

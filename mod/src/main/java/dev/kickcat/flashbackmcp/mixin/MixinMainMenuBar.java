@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Adds a "Claude Log" item next to Player List / Movement / Render Filter / Keybinds. */
+/** Adds a "AI Log" item next to Player List / Movement / Render Filter / Keybinds. */
 @Mixin(value = MainMenuBar.class, remap = false)
 public class MixinMainMenuBar {
 

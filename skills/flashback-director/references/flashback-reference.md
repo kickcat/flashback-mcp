@@ -105,6 +105,14 @@ Visuals overrides are global for the replay. Keyframes (fov, time_of_day, camera
 
 ## Connection
 
-- The relay runs on the VPS as systemd `flashback-mcp-relay`: MCP on 127.0.0.1:8765, game port 8766.
-- When the game is offline, game tools fail fast with "game offline". `list_cached`/`get_cached` still serve the last tool list and scan summaries.
-- In the game, the **Claude Log** window (menu bar, next to Keybinds) shows every call, errors in red, and an Undo button. The user can watch what you do.
+- **Local (default):** the game serves MCP on `127.0.0.1:8765/mcp` (token). AI clients launch the stdio bridge `java -jar ~/.flashback-mcp/flashback-mcp-bridge.jar --stdio`, which reads the token from `~/.flashback-mcp/connection.json`. With the game closed, the bridge lists cached tools and calls return "game offline".
+- **Remote relay:** the game connects out to a relay (`flashback-mcp-relay.jar`). The AI talks to the relay's MCP endpoint. `relay_status`, `list_cached` and `get_cached` work while the game is off.
+- **Tool profiles:**
+  - `full`: about 50 tools.
+  - `core`: about 20 tools, for clients with tool limits or small models.
+  - Set it in AI Log → Settings, with bridge `--profile core`, or with HTTP `?profile=core`.
+- `get_guide` (topic guide, camera, editing, reference, setup) returns these docs to any client. MCP resources (`flashback://docs/...`) and prompts (`make_montage`, `showcase_build`, `review_scene`, `connect_help`) carry the same content.
+- In the game, the **AI Log** window (menu bar, next to Keybinds) has three tabs:
+  - **Log:** every call, errors in red, and Undo.
+  - **Connect AI:** per-client setup with Copy and "Run for me".
+  - **Settings:** tool profile, image size, port and token.

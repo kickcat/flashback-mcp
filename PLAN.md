@@ -290,7 +290,7 @@ Claude Code (VPS) ──MCP──► Relay (VPS, เปิดตลอด) ◄�
 | Minecraft + Flashback + `flashback-mcp`, ไฟล์ replay, export, ffmpeg | คอมพิวเตอร์ที่บ้าน (Windows หรือ Linux) |
 | การสั่งงาน | โทรศัพท์ผ่าน Remote Control |
 
-- ม็อดต่อออกไปหา relay ด้วย HTTP long-poll + bearer token ที่ `http://YOUR-SERVER-IP:8766` (เปิดพอร์ตใน ufw แล้ว) ใช้ HTTP ธรรมดาเพื่อไม่ต้องมี library เพิ่ม; HTTPS เป็นงาน Phase 5
+- ม็อดต่อออกไปหา relay ด้วย HTTP long-poll + bearer token ที่ `http://<vps-ip>:8766` (เปิดพอร์ตใน ufw แล้ว) ใช้ HTTP ธรรมดาเพื่อไม่ต้องมี library เพิ่ม; HTTPS เป็นงาน Phase 5
 - Relay ฟัง MCP ที่ `127.0.0.1` บน VPS เท่านั้น
 - เกมไม่ได้ต่ออยู่: tool ตอบ `game offline` ทันที ส่วน `get_status` บอกเวลาที่เห็นครั้งล่าสุด
 - Tool ที่อ่าน cache (ผล scan, marker, รายชื่อผู้เล่น) ใช้ได้แม้เกมปิด เพื่อวางแผนล่วงหน้า
@@ -328,9 +328,41 @@ Claude ไม่ export หมายเหตุสำหรับผู้ใ�
 - jar: `~/.local/share/flashback-mcp-relay/flashback-mcp-relay.jar`, config + token: `~/.config/flashback-mcp-relay/config.json` (chmod 600)
 - systemd: `flashback-mcp-relay.service` (เปิดเองตอนบูต, `-Xmx96m`)
 - Claude Code: `claude mcp add --scope user --transport http flashback http://127.0.0.1:8765/mcp --header "Authorization: Bearer <token>"`
-- ดู token: `python3 -c 'import json;print(json.load(open("/home/kickcat/.config/flashback-mcp-relay/config.json"))["token"])'`
+- ดู token: `python3 -c 'import json;print(json.load(open("~/.config/flashback-mcp-relay/config.json"))["token"])'`
 
 **ทดสอบแล้ว**
 - Unit/integration 23 tests: shot planner, highlight finder, MCP JSON-RPC, relay end-to-end, RelayClient ตัวจริงกับ relay ตัวจริง (รวม reconnect และ token ผิด)
 - ในเกมจริงแบบ headless (Xvfb, MC 26.2 + Fabric API + Flashback 0.43.6): ม็อดโหลด, mixin ทำงาน, ต่อ relay ได้, อัด replay, เปิด replay, ทุก tool ทำงานผ่าน MCP, screenshot/sample_frames/top_down ได้ภาพจริง, make_shot orbit ได้ภาพ preview ถูกต้อง, เมนู Claude Log และหน้าต่าง log แสดงผลถูก
 - ยังไม่ได้ทดสอบ: Iris (ไม่ได้ลงตอนทดสอบ), replay ยาวที่มีการต่อสู้จริง, Windows
+
+## 15. v0.2.0: Local-first และรองรับ AI หลายตัว (2026-12-02)
+
+เป้าหมาย: คนที่โหลดไปใช้ส่วนใหญ่ใช้เครื่องเดียว (เกมและ AI อยู่เครื่องเดียวกัน) ต้องตั้งค่าได้ในเกมโดยไม่ต้องแก้ JSON และใช้ได้กับ MCP client ทุกตัว
+
+- **โหมดเริ่มต้น `local`:**
+  - เกมเปิด MCP ที่ `127.0.0.1:8765/mcp` (มี token และเช็ก Origin/Host กัน DNS rebinding)
+  - เขียน `~/.flashback-mcp/` ได้แก่ `connection.json` (สิทธิ์ 600), `flashback-mcp-bridge.jar`, `tools-*.json`, `AGENT_SETUP.md` และ `skill/`
+  - config เก่าที่เป็นโหมด `relay` ยังใช้ได้เหมือนเดิม ส่วน `direct` ย้ายไปเป็น `local`
+- **stdio bridge:** `java -jar flashback-mcp.jar --stdio [--profile core]`
+  - ใช้ JDK ล้วน และใช้ Java ตัวเดียวกับที่ Minecraft ใช้
+  - อ่าน token จาก connection.json จึงไม่มี secret อยู่ใน config ของ AI
+  - ตอนเกมปิด จะตอบ initialize/tools/list จาก cache และ tools/call ตอบ "game offline"
+- **Tool profiles:** `full` (49) / `core` (22) ตั้งได้ใน Settings, ใช้ bridge `--profile` หรือใช้ HTTP `?profile=`
+- **Docs ในตัว:** skill ถูกรวมเข้า jar
+  - tool `get_guide`
+  - MCP resources `flashback://docs/*`
+  - MCP prompts `make_montage`, `showcase_build`, `review_scene`, `connect_help`
+- **GUI:** หน้าต่าง "AI Log" มี 3 แท็บ
+  - **Log**
+  - **Connect AI:** เลือกแอป → Copy / Run for me (ต้องยืนยันก่อน) / Install skill / Copy setup prompt พร้อมช่องวางลิงก์ `fmcp://host:port#token` สำหรับ relay
+  - **Settings:** profile, ขนาดภาพ, port, token
+  - แอปที่รองรับ: Claude Code, Codex, Claude Desktop, Gemini CLI, Cursor, VS Code, Windsurf, opencode, Zed, LM Studio, generic และ HTTP
+- **Frame report:** ทุกภาพมีข้อความบอกตำแหน่งกล้อง ตำแหน่งผู้เล่นบนจอ ขนาด shot และโดนบล็อกบังไหม (สำหรับ AI ที่ดูภาพไม่ได้)
+- **Relay:**
+  - `--print-connect-string [--host]`
+  - log `game connected` / `disconnected` / `rejected` ลง journald
+- **ชื่อกลาง:** undo และชื่อ track เปลี่ยนจาก `Claude: ...` เป็น `AI: ...`
+- **License:** MIT (ไม่รวม Flashback)
+- **แก้บั๊กที่เจอตอนทดสอบ:**
+  - capture ที่ต่อกันติดๆ ค้าง 2 นาที เพราะตอน seek กลับ Flashback ยังแสดง loading screen อยู่ จึงไม่ปล่อย UI → ตอนนี้รอให้ seek เสร็จก่อน
+  - `sample_frames` เมื่อ frames=1 ไปใช้เส้นทางของ screenshot

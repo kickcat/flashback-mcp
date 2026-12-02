@@ -13,8 +13,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Minimal MCP server-side JSON-RPC handling (no SDK): initialize, ping, tools/list, tools/call.
+ * Minimal MCP server-side JSON-RPC handling (no SDK): initialize, ping, tools/*, resources/*, prompts/*.
  * Transport-agnostic: give it a request body, get a response body (or null for notifications).
+ * The get_guide tool, resources and prompts come from {@link Docs} and are answered here, so they
+ * work in every host (game or relay) even while the game is offline.
  */
 public final class McpJsonRpc {
 
@@ -23,6 +25,9 @@ public final class McpJsonRpc {
 
     private final ToolHost host;
     private final long callTimeoutMillis;
+    private volatile String defaultProfile = ToolProfiles.FULL;
+    private volatile String lastClientName;
+    private volatile long lastActivityMillis;
 
     public McpJsonRpc(ToolHost host, long callTimeoutMillis) {
         this.host = host;
@@ -34,6 +39,28 @@ public final class McpJsonRpc {
      * notifications/responses (the transport should then answer 202 Accepted).
      */
     public String handle(String body) {
+        return handle(body, null);
+    }
+
+    /** Default tool profile for requests that do not name one (see {@link ToolProfiles}). */
+    public void setDefaultProfile(String profile) {
+        this.defaultProfile = ToolProfiles.normalize(profile);
+    }
+
+    /** Client name from the last initialize (e.g. "claude-code"), or null. */
+    public String lastClientName() {
+        return this.lastClientName;
+    }
+
+    /** When the last request arrived (epoch millis), 0 if never. */
+    public long lastActivityMillis() {
+        return this.lastActivityMillis;
+    }
+
+    /** Like {@link #handle(String)} with a tool profile ("full"/"core"; null = default). */
+    public String handle(String body, String profile) {
+        this.lastActivityMillis = System.currentTimeMillis();
+        String effectiveProfile = profile == null ? this.defaultProfile : ToolProfiles.normalize(profile);
         JsonElement parsed;
         try {
             parsed = JsonParser.parseString(body);
@@ -44,7 +71,7 @@ public final class McpJsonRpc {
         if (parsed.isJsonArray()) {
             JsonArray responses = new JsonArray();
             for (JsonElement element : parsed.getAsJsonArray()) {
-                JsonObject response = handleMessage(element);
+                JsonObject response = handleMessage(element, effectiveProfile);
                 if (response != null) {
                     responses.add(response);
                 }
@@ -52,11 +79,11 @@ public final class McpJsonRpc {
             return responses.isEmpty() ? null : responses.toString();
         }
 
-        JsonObject response = handleMessage(parsed);
+        JsonObject response = handleMessage(parsed, effectiveProfile);
         return response == null ? null : response.toString();
     }
 
-    private JsonObject handleMessage(JsonElement element) {
+    private JsonObject handleMessage(JsonElement element, String profile) {
         if (!element.isJsonObject()) {
             return errorResponse(JsonNull.INSTANCE, -32600, "Invalid request");
         }
@@ -80,20 +107,44 @@ public final class McpJsonRpc {
                 case "initialize" -> resultResponse(id, initialize(params));
                 case "ping" -> resultResponse(id, new JsonObject());
                 case "tools/list" -> {
+                    JsonArray tools = new JsonArray();
+                    tools.add(Docs.guideToolDefinition());
+                    for (JsonElement tool : this.host.listTools()) {
+                        if (!(tool.isJsonObject() && Docs.GUIDE_TOOL.equals(name(tool.getAsJsonObject())))) {
+                            tools.add(tool);
+                        }
+                    }
                     JsonObject result = new JsonObject();
-                    result.add("tools", this.host.listTools());
+                    result.add("tools", ToolProfiles.filter(tools, profile));
                     yield resultResponse(id, result);
                 }
                 case "tools/call" -> resultResponse(id, callTool(params));
                 case "resources/list" -> {
                     JsonObject result = new JsonObject();
-                    result.add("resources", new JsonArray());
+                    result.add("resources", Docs.resourceList());
                     yield resultResponse(id, result);
+                }
+                case "resources/templates/list" -> {
+                    JsonObject result = new JsonObject();
+                    result.add("resourceTemplates", new JsonArray());
+                    yield resultResponse(id, result);
+                }
+                case "resources/read" -> {
+                    String uri = params.has("uri") ? params.get("uri").getAsString() : "";
+                    JsonObject result = Docs.readResource(uri);
+                    yield result != null ? resultResponse(id, result) : errorResponse(id, -32002, "Resource not found: " + uri);
                 }
                 case "prompts/list" -> {
                     JsonObject result = new JsonObject();
-                    result.add("prompts", new JsonArray());
+                    result.add("prompts", Docs.promptList());
                     yield resultResponse(id, result);
+                }
+                case "prompts/get" -> {
+                    String promptName = params.has("name") ? params.get("name").getAsString() : "";
+                    JsonObject args = params.has("arguments") && params.get("arguments").isJsonObject()
+                        ? params.getAsJsonObject("arguments") : new JsonObject();
+                    JsonObject result = Docs.getPrompt(promptName, args);
+                    yield result != null ? resultResponse(id, result) : errorResponse(id, -32602, "Unknown prompt: " + promptName);
                 }
                 default -> errorResponse(id, -32601, "Method not found: " + method);
             };
@@ -110,10 +161,22 @@ public final class McpJsonRpc {
         JsonObject result = new JsonObject();
         result.addProperty("protocolVersion", version);
 
+        if (params.has("clientInfo") && params.get("clientInfo").isJsonObject()
+            && params.getAsJsonObject("clientInfo").has("name")) {
+            this.lastClientName = params.getAsJsonObject("clientInfo").get("name").getAsString();
+        }
+
         JsonObject capabilities = new JsonObject();
         JsonObject tools = new JsonObject();
         tools.addProperty("listChanged", false);
         capabilities.add("tools", tools);
+        JsonObject resources = new JsonObject();
+        resources.addProperty("listChanged", false);
+        resources.addProperty("subscribe", false);
+        capabilities.add("resources", resources);
+        JsonObject prompts = new JsonObject();
+        prompts.addProperty("listChanged", false);
+        capabilities.add("prompts", prompts);
         result.add("capabilities", capabilities);
 
         JsonObject serverInfo = new JsonObject();
@@ -135,6 +198,9 @@ public final class McpJsonRpc {
         String name = params.get("name").getAsString();
         JsonObject arguments = params.has("arguments") && params.get("arguments").isJsonObject()
             ? params.getAsJsonObject("arguments") : new JsonObject();
+        if (Docs.GUIDE_TOOL.equals(name)) {
+            return Docs.callGuideTool(arguments);
+        }
 
         CompletableFuture<JsonObject> future;
         try {
@@ -151,6 +217,10 @@ public final class McpJsonRpc {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             return ToolResults.error("Tool '" + name + "' failed: " + cause);
         }
+    }
+
+    private static String name(JsonObject tool) {
+        return tool.has("name") ? tool.get("name").getAsString() : "";
     }
 
     private static JsonObject resultResponse(JsonElement id, JsonObject result) {

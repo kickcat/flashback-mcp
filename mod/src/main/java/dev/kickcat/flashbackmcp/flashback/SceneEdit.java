@@ -139,6 +139,6 @@ public final class SceneEdit {
         List<EditorSceneHistoryAction> undoInOrder = new ArrayList<>(this.undo);
         // Undo must run in reverse order of the changes.
         Collections.reverse(undoInOrder);
-        this.scene.push(new EditorSceneHistoryEntry(undoInOrder, new ArrayList<>(this.redo), "Claude: " + description));
+        this.scene.push(new EditorSceneHistoryEntry(undoInOrder, new ArrayList<>(this.redo), "AI: " + description));
     }
 }

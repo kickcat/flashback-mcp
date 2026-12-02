@@ -19,6 +19,7 @@ sourceSets {
     main {
         // Shared protocol, MCP and planning code is compiled straight into the mod jar.
         java.srcDir('../common/src/main/java')
+        resources.srcDir('../common/build/generated/docs')
     }
 }
 
@@ -32,9 +33,17 @@ dependencies {
 }
 
 processResources {
+    dependsOn ':common:syncDocs'
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {
         expand 'version': project.version
+    }
+}
+
+// `java -jar flashback-mcp.jar --stdio` runs the stdio bridge for AI clients (no Minecraft classes needed).
+jar {
+    manifest {
+        attributes 'Main-Class': 'dev.kickcat.flashbackmcp.common.bridge.StdioBridge'
     }
 }
 

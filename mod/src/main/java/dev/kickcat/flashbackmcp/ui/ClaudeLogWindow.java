@@ -23,13 +23,15 @@ public final class ClaudeLogWindow {
     private static boolean autoScroll = true;
     private static boolean firstFrame = true;
     private static int lastCount = 0;
+    /** First run (no AI connected yet): open on the Connect AI tab once. */
+    private static boolean selectConnectTab = !FlashbackMcpMod.config().onboarded;
 
     private ClaudeLogWindow() {
     }
 
     public static void renderMenuItem() {
         boolean open = FlashbackMcpMod.config().logWindowOpen;
-        if (ImGui.menuItem("Claude Log##ClaudeLog", "", open)) {
+        if (ImGui.menuItem("AI Log##ClaudeLog", "", open)) {
             FlashbackMcpMod.config().logWindowOpen = !open;
             FlashbackMcpMod.config().save();
             firstFrame = true;
@@ -44,7 +46,7 @@ public final class ClaudeLogWindow {
             renderInner();
         } catch (Throwable t) {
             // Never break Flashback's UI because of this window.
-            FlashbackMcpMod.LOGGER.error("Claude Log window failed; closing it", t);
+            FlashbackMcpMod.LOGGER.error("AI Log window failed; closing it", t);
             FlashbackMcpMod.config().logWindowOpen = false;
         }
     }
@@ -53,55 +55,30 @@ public final class ClaudeLogWindow {
         ImGuiViewport viewport = ImGui.getMainViewport();
         if (firstFrame) {
             ImGui.setNextWindowPos(viewport.getCenterX() + viewport.getSizeX() / 4f, viewport.getCenterY(), ImGuiCond.FirstUseEver, 0.5f, 0.5f);
-            ImGui.setNextWindowSize(viewport.getSizeX() / 4f, viewport.getSizeY() / 3f, ImGuiCond.FirstUseEver);
+            ImGui.setNextWindowSize(Math.max(420, viewport.getSizeX() / 3f), Math.max(320, viewport.getSizeY() / 2f), ImGuiCond.FirstUseEver);
             firstFrame = false;
         }
-        ImGui.setNextWindowSizeConstraints(250, 80, 5000, 5000);
+        ImGui.setNextWindowSizeConstraints(360, 200, 5000, 5000);
 
         OPEN.set(true);
-        if (ImGui.begin("Claude Log###FlashbackMcpClaudeLog", OPEN, ImGuiWindowFlags.NoFocusOnAppearing)) {
+        if (ImGui.begin("AI Log###FlashbackMcpAiLog", OPEN, ImGuiWindowFlags.NoFocusOnAppearing)) {
             renderStatusLine();
-            ImGui.separator();
-
-            List<ActivityLog.Entry> entries = ActivityLog.snapshot();
-            if (ImGui.beginChild("##entries", 0, -ImGui.getFrameHeightWithSpacing(), false)) {
-                for (int i = 0; i < entries.size(); i++) {
-                    ActivityLog.Entry entry = entries.get(i);
-                    String label = entry.time() + "  " + (entry.tool() != null ? entry.tool() + ": " : "") + entry.message();
-                    int colour = switch (entry.kind()) {
-                        case ERROR -> 0xFF6666FF;
-                        case TOOL -> 0xFFFFFFFF;
-                        case INFO -> 0xFFAAAAAA;
-                    };
-                    ImGui.pushStyleColor(imgui.moulberry90.flag.ImGuiCol.Text, colour);
-                    if (ImGui.selectable(label + "##log" + i, false) && entry.tick() >= 0) {
-                        ReplayServer server = Flashback.getReplayServer();
-                        if (server != null && entry.tick() <= server.getTotalReplayTicks()) {
-                            server.goToReplayTick(entry.tick());
-                        }
-                    }
-                    ImGui.popStyleColor();
-                    if (entry.tick() >= 0 && ImGui.isItemHovered()) {
-                        ImGui.setTooltip("Click to go to tick " + entry.tick());
-                    }
+            if (ImGui.beginTabBar("##claudeTabs")) {
+                int connectFlags = selectConnectTab ? imgui.moulberry90.flag.ImGuiTabItemFlags.SetSelected : 0;
+                selectConnectTab = false;
+                if (ImGui.beginTabItem("Log##tabLog")) {
+                    renderLog();
+                    ImGui.endTabItem();
                 }
-                if (autoScroll && entries.size() != lastCount) {
-                    ImGui.setScrollHereY(1.0f);
+                if (ImGui.beginTabItem("Connect AI##tabConnect", connectFlags)) {
+                    ConnectPanel.renderConnect();
+                    ImGui.endTabItem();
                 }
-                lastCount = entries.size();
-            }
-            ImGui.endChild();
-
-            if (ImGui.smallButton("Undo last change")) {
-                undoLast();
-            }
-            ImGui.sameLine();
-            if (ImGui.smallButton("Clear")) {
-                ActivityLog.clear();
-            }
-            ImGui.sameLine();
-            if (ImGui.checkbox("Auto-scroll", autoScroll)) {
-                autoScroll = !autoScroll;
+                if (ImGui.beginTabItem("Settings##tabSettings")) {
+                    ConnectPanel.renderSettings();
+                    ImGui.endTabItem();
+                }
+                ImGui.endTabBar();
             }
         }
         ImGui.end();
@@ -112,9 +89,57 @@ public final class ClaudeLogWindow {
         }
     }
 
+    private static void renderLog() {
+
+        List<ActivityLog.Entry> entries = ActivityLog.snapshot();
+        if (ImGui.beginChild("##entries", 0, -ImGui.getFrameHeightWithSpacing(), false)) {
+            for (int i = 0; i < entries.size(); i++) {
+                ActivityLog.Entry entry = entries.get(i);
+                String label = entry.time() + "  " + (entry.tool() != null ? entry.tool() + ": " : "") + entry.message();
+                int colour = switch (entry.kind()) {
+                    case ERROR -> 0xFF6666FF;
+                    case TOOL -> 0xFFFFFFFF;
+                    case INFO -> 0xFFAAAAAA;
+                };
+                ImGui.pushStyleColor(imgui.moulberry90.flag.ImGuiCol.Text, colour);
+                if (ImGui.selectable(label + "##log" + i, false) && entry.tick() >= 0) {
+                    ReplayServer server = Flashback.getReplayServer();
+                    if (server != null && entry.tick() <= server.getTotalReplayTicks()) {
+                        server.goToReplayTick(entry.tick());
+                    }
+                }
+                ImGui.popStyleColor();
+                if (entry.tick() >= 0 && ImGui.isItemHovered()) {
+                    ImGui.setTooltip("Click to go to tick " + entry.tick());
+                }
+            }
+            if (autoScroll && entries.size() != lastCount) {
+                ImGui.setScrollHereY(1.0f);
+            }
+            lastCount = entries.size();
+        }
+        ImGui.endChild();
+
+        if (ImGui.smallButton("Undo last change")) {
+            undoLast();
+        }
+        ImGui.sameLine();
+        if (ImGui.smallButton("Clear")) {
+            ActivityLog.clear();
+        }
+        ImGui.sameLine();
+        if (ImGui.checkbox("Auto-scroll", autoScroll)) {
+            autoScroll = !autoScroll;
+        }
+    }
+
     private static void renderStatusLine() {
         String status = FlashbackMcpMod.connectionStatus();
-        boolean ok = status.startsWith("Connected") || status.startsWith("Listening");
+        if (FlashbackMcpMod.isLocalRunning()) {
+            String client = FlashbackMcpMod.lastClient();
+            status = client != null ? "AI connected: " + client : "Ready: waiting for an AI client (see Connect AI)";
+        }
+        boolean ok = status.startsWith("Connected") || status.startsWith("AI connected");
         ImGui.pushStyleColor(imgui.moulberry90.flag.ImGuiCol.Text, ok ? 0xFF66DD66 : 0xFF66AAFF);
         ImGui.textWrapped(status);
         ImGui.popStyleColor();

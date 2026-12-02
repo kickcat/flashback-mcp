@@ -366,7 +366,7 @@ public final class AnalysisTools {
             }
             edit.commit(request.type.name().toLowerCase(Locale.ROOT) + " shot of " + subject);
             if (track < scene.keyframeTracks.size()) {
-                scene.keyframeTracks.get(track).customName = "Claude " + request.type.name().toLowerCase(Locale.ROOT) + " " + subject;
+                scene.keyframeTracks.get(track).customName = "AI " + request.type.name().toLowerCase(Locale.ROOT) + " " + subject;
             }
             if (setInOut) {
                 scene.setExportTicks(start, end, totalTicks);
@@ -412,8 +412,9 @@ public final class AnalysisTools {
         capture.width = Math.min(FlashbackMcpMod.config().captureWidth, 768);
         capture.height = (int) Math.round(capture.width * 9 / 16.0);
         capture.jpegQuality = (float) FlashbackMcpMod.config().jpegQuality;
+        List<String> reports = CaptureTools.reports(capture);
         return FrameCapture.submit(capture)
-            .thenApply(frames -> CaptureTools.imagesResult(info, frames, capture))
+            .thenApply(frames -> CaptureTools.imagesResult(info, frames, capture, reports))
             .exceptionally(t -> {
                 info.addProperty("previewError", String.valueOf(t.getCause() != null ? t.getCause().getMessage() : t.getMessage()));
                 return ToolResults.json(info);
@@ -421,11 +422,11 @@ public final class AnalysisTools {
     }
 
     /** WorldProbe backed by the replay's client level. Unloaded chunks count as empty. */
-    static final class LevelProbe implements WorldProbe {
+    public static final class LevelProbe implements WorldProbe {
 
         private final ClientLevel level;
 
-        LevelProbe(ClientLevel level) {
+        public LevelProbe(ClientLevel level) {
             this.level = level;
         }
 

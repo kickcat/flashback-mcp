@@ -26,10 +26,12 @@ public final class McpHttpServer {
     private final ExecutorService executor;
     private final McpJsonRpc rpc;
     private final String token;
+    private final boolean loopbackOnly;
 
     public McpHttpServer(String bindHost, int port, String path, String token, McpJsonRpc rpc) throws IOException {
         this.rpc = rpc;
         this.token = token;
+        this.loopbackOnly = isLoopback(bindHost);
         this.server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
         this.executor = Executors.newFixedThreadPool(8, runnable -> {
             Thread thread = new Thread(runnable, "flashback-mcp-http");
@@ -55,6 +57,10 @@ public final class McpHttpServer {
 
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
+            if (this.loopbackOnly && !hostAllowed(exchange.getRequestHeaders().getFirst("Host"))) {
+                send(exchange, 403, "text/plain", "Forbidden host");
+                return;
+            }
             if (!originAllowed(exchange.getRequestHeaders().getFirst("Origin"))) {
                 send(exchange, 403, "text/plain", "Forbidden origin");
                 return;
@@ -72,7 +78,7 @@ public final class McpHttpServer {
                         return;
                     }
                     String body = new String(bodyBytes, StandardCharsets.UTF_8);
-                    String response = this.rpc.handle(body);
+                    String response = this.rpc.handle(body, queryParam(exchange.getRequestURI(), "profile"));
                     if (body.contains("\"initialize\"")) {
                         exchange.getResponseHeaders().add("Mcp-Session-Id", UUID.randomUUID().toString());
                     }
@@ -104,6 +110,42 @@ public final class McpHttpServer {
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /**
+     * When bound to loopback, only accept Host headers naming loopback, so a malicious website
+     * using DNS rebinding (attacker.com resolving to 127.0.0.1) is refused even without Origin.
+     */
+    static boolean hostAllowed(String hostHeader) {
+        if (hostHeader == null || hostHeader.isEmpty()) {
+            return true;
+        }
+        String host = hostHeader.trim().toLowerCase(java.util.Locale.ROOT);
+        if (host.startsWith("[")) {
+            int end = host.indexOf(']');
+            host = end > 0 ? host.substring(0, end + 1) : host;
+        } else if (host.indexOf(':') >= 0) {
+            host = host.substring(0, host.indexOf(':'));
+        }
+        return host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]");
+    }
+
+    static boolean isLoopback(String bindHost) {
+        return bindHost.equals("127.0.0.1") || bindHost.equals("localhost") || bindHost.equals("::1") || bindHost.equals("[::1]");
+    }
+
+    static String queryParam(URI uri, String name) {
+        String query = uri.getRawQuery();
+        if (query == null) {
+            return null;
+        }
+        for (String part : query.split("&")) {
+            int eq = part.indexOf('=');
+            if (eq > 0 && part.substring(0, eq).equals(name)) {
+                return java.net.URLDecoder.decode(part.substring(eq + 1), StandardCharsets.UTF_8);
+            }
+        }
+        return null;
     }
 
     static byte[] readLimited(InputStream in) throws IOException {

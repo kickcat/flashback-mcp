@@ -33,6 +33,9 @@ public final class RelayConfig {
     /** How long a forwarded tool call may take before the relay gives up (ms). */
     public long callTimeoutMillis = 115_000;
 
+    /** Optional: how the game reaches this relay, e.g. https://relay.example.com (for --print-connect-string). */
+    public String publicUrl;
+
     public static RelayConfig loadOrCreate(Path file) throws IOException {
         RelayConfig config;
         if (Files.exists(file)) {
