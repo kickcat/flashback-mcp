@@ -1,0 +1,19 @@
+# Upstream Flashback source: reference only, license forbids redistribution
+/Flashback/
+
+# Build output
+build/
+out/
+.gradle/
+run/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Replays, exports, local config
+*.zip
+*.flashback
+config/flashback-mcp.json
