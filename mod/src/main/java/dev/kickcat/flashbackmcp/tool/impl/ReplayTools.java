@@ -182,6 +182,11 @@ public final class ReplayTools {
         json.addProperty("inReplay", inReplay);
         json.addProperty("exporting", Flashback.isExporting());
         json.addProperty("recording", Flashback.RECORDER != null);
+        if (FlashbackMcpMod.config().lowEndMode) {
+            json.addProperty("performance", "LOW-END PC: captures are limited to 480 px and 4 frames and are spaced out; "
+                + "the game freezes while each capture renders. Capture sparingly (prefer one screenshot or 2-3 frames), "
+                + "make_shot with preview_frames 2, scan only the range you need, and never queue many captures at once.");
+        }
         if (!inReplay) {
             json.addProperty("hint", "No replay open. Use list_replays and open_replay.");
             return ToolResults.json(json);

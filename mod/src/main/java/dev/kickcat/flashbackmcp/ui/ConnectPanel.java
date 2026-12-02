@@ -274,6 +274,16 @@ final class ConnectPanel {
         }
         coloured(GREY, "Smaller images are faster and use less of the AI's context.");
 
+        ImGui.spacing();
+        ImGui.text("Performance");
+        if (ImGui.checkbox("Low-end PC mode##lowEnd", config.lowEndMode)) {
+            config.lowEndMode = !config.lowEndMode;
+            config.save();
+        }
+        coloured(GREY, "For slow computers (e.g. 8 GB RAM, laptop graphics): images up to 480 px, at most 4 frames, "
+            + "a 2 s pause between captures so the game can respond, and a slower, lighter replay scan. "
+            + "The game still pauses briefly while each frame renders. Don't minimize Minecraft while the AI works.");
+
         if (ImGui.collapsingHeader("Advanced##advanced")) {
             ImGui.inputInt("Local port##port", port);
             if (port.get() != config.directPort && ImGui.button("Apply port##applyPort")) {

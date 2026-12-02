@@ -79,7 +79,26 @@ public final class FrameCapture {
     }
 
     /** Queues a capture. Call on the client thread. */
+    /** Applies the performance limits (low-end mode); call before computing frame reports. */
+    public static void applyLimits(Request request) {
+        var config = dev.kickcat.flashbackmcp.FlashbackMcpMod.config();
+        if (request.width > config.maxCaptureWidth()) {
+            request.width = config.maxCaptureWidth();
+            request.height = (int) Math.round(request.width * 9 / 16.0);
+        }
+        request.frames = Math.max(1, Math.min(request.frames, config.maxFrames()));
+    }
+
+    private static void requireVisibleWindow() {
+        if (Minecraft.getInstance().getWindow().isMinimized()) {
+            throw new ToolException("The Minecraft window is minimized, so frames cannot be captured. Ask the user to restore the window "
+                + "(and keep it open while you work), then try again.");
+        }
+    }
+
     public static CompletableFuture<List<Frame>> submit(Request request) {
+        applyLimits(request);
+        requireVisibleWindow();
         if (Minecraft.getInstance().getWindow().isFullscreen()) {
             throw new ToolException("Minecraft is in fullscreen; Flashback cannot capture frames in fullscreen. Leave fullscreen (F11) first.");
         }
@@ -142,6 +161,16 @@ public final class FrameCapture {
             return;
         }
 
+        if (Minecraft.getInstance().getWindow().isMinimized()) {
+            // Never start an export while minimized: the game would freeze until it ends and the
+            // window could not be restored. Fail the queued requests with a clear message instead.
+            for (Iterator<Request> it = QUEUE.iterator(); it.hasNext(); ) {
+                it.next().result.completeExceptionally(new ToolException("The Minecraft window was minimized; restore it and try again."));
+                it.remove();
+            }
+            return;
+        }
+
         Request request = QUEUE.poll();
         try {
             start(request);
@@ -162,7 +191,7 @@ public final class FrameCapture {
             || mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen
             || (server != null && (server.jumpToTick >= 0 || server.isProcessingSnapshot || server.fastForwarding));
         settleTicks = busy ? 0 : settleTicks + 1;
-        return settleTicks >= 3;
+        return settleTicks >= Math.max(3, dev.kickcat.flashbackmcp.FlashbackMcpMod.config().captureGapTicks());
     }
 
     private static void start(Request request) throws IOException {

@@ -154,6 +154,12 @@ Tell the user, in their language and briefly:
 
 - **"No replay open":** `open_replay`, or ask which file to open.
 - **Capture errors in fullscreen:** ask the user to leave fullscreen (F11).
+- **Slow PC** (`get_status` shows `performance: LOW-END`, or the user says the game freezes):
+  - Each capture freezes the game while it renders, so capture sparingly: one `screenshot` or 2–3 frames, and `make_shot` with `preview_frames` 2 (or 0, then check with one screenshot).
+  - Scan only the range you need. Never queue several captures at once.
+  - Rely on the text frame reports and keyframe math more than on images.
+  - If the user hasn't turned it on yet, suggest AI Log → Settings → **Low-end PC mode**.
+- **"window is minimized":** ask the user to restore Minecraft and keep it open while you work.
 - **A seek that seems ignored:** seeks are asynchronous. Call `get_status` again, or wait a tick.
 - **make_shot framing report is poor** (low in-frame or high occlusion): change `angle`/`distance`/`height`, switch to `static`, or move the camera with `camera_position` (static).
 - **"Token rejected", the relay is down, or the game never connects:** follow references/setup.md.

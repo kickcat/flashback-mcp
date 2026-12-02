@@ -19,8 +19,6 @@ import java.util.UUID;
  */
 public final class ScanJob implements Jobs.Job {
 
-    /** Replay ticks to advance per client tick. Flashback replays every packet for jumps under 60s. */
-    private static final int STEP = 400;
 
     private final ReplayServer server;
     private final UUID replayId;
@@ -77,7 +75,7 @@ public final class ScanJob implements Jobs.Job {
                 if (current == Math.max(0, this.start - 1)) {
                     PacketTap.start(this.start, this.end);
                     PositionSampler.start(this.start, this.end, this.sampleInterval);
-                    this.target = Math.min(this.end, current + STEP);
+                    this.target = Math.min(this.end, current + dev.kickcat.flashbackmcp.FlashbackMcpMod.config().scanStep());
                     this.server.goToReplayTick(this.target);
                     this.phase = Phase.RUN;
                 }
@@ -89,7 +87,7 @@ public final class ScanJob implements Jobs.Job {
                         finish();
                         return true;
                     }
-                    this.target = Math.min(this.end, current + STEP);
+                    this.target = Math.min(this.end, current + dev.kickcat.flashbackmcp.FlashbackMcpMod.config().scanStep());
                     this.server.goToReplayTick(this.target);
                 } else if (++this.stuckTicks > 20 * 60) {
                     stopTaps();

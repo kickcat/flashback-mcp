@@ -75,6 +75,7 @@ Server checks:
 | Client lists no tools | client not restarted, or config not merged | restart the client; check the JSON is valid and that the `java` path exists |
 | Tools appear but captures fail | game is fullscreen, or no replay is open | leave fullscreen (F11); `open_replay` |
 | Remote: `token rejected` / reconnecting | wrong link or port blocked | print the connect string again, check the firewall, look at `journalctl` |
+| Game freezes or can't be restored while the AI works (slow PC) | every capture renders through Flashback's exporter, which pauses the game | AI Log → Settings → **Low-end PC mode**. Lower render distance (6–8), give Minecraft 3–4 GB, close the browser, don't minimize the game while the AI works |
 | Too many tools for the client (Cursor, small local models) | tool limits | AI Log → Settings → Tools offered → **Core**, or add `--profile core` to the bridge args |
 
 If the computer running Minecraft is off: say so in one line and stop.

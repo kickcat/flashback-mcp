@@ -116,6 +116,7 @@ public final class CaptureTools {
             request.height = (int) Math.round(request.width * 9 / 16.0);
             request.jpegQuality = (float) FlashbackMcpMod.config().jpegQuality;
             applyCamera(a, request);
+            FrameCapture.applyLimits(request);
             JsonObject info = FrameCapture.describe(request);
             List<String> reports = reports(request);
             return FrameCapture.submit(request).thenApply(list -> imagesResult(info, list, request, reports));
@@ -187,6 +188,7 @@ public final class CaptureTools {
             request.width = defaultWidth(a);
             request.height = (int) Math.round(request.width * 9 / 16.0);
             request.jpegQuality = (float) FlashbackMcpMod.config().jpegQuality;
+            FrameCapture.applyLimits(request);
             Vec3 center;
             if (a.has("center")) {
                 double[] c = a.vec3("center");

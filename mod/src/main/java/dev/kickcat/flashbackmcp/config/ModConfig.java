@@ -53,7 +53,31 @@ public final class ModConfig {
     /** JPEG quality 0..1 for images sent to Claude (PNG is used if JPEG is unavailable). */
     public float jpegQuality = 0.82f;
 
-    /** Whether the Claude Log window is open in the editor. */
+    /**
+     * For slow computers: smaller captures, fewer frames, a pause between captures so the game stays
+     * responsive, and a gentler replay scan.
+     */
+    public boolean lowEndMode = false;
+
+    public int maxCaptureWidth() {
+        return this.lowEndMode ? 480 : 1920;
+    }
+
+    public int maxFrames() {
+        return this.lowEndMode ? 4 : 12;
+    }
+
+    /** Client ticks to wait between two captures. */
+    public int captureGapTicks() {
+        return this.lowEndMode ? 40 : 3;
+    }
+
+    /** Replay ticks the scan advances per client tick. */
+    public int scanStep() {
+        return this.lowEndMode ? 60 : 400;
+    }
+
+    /** Whether the AI Log window is open in the editor. */
     public boolean logWindowOpen = true;
 
     private transient Path path;

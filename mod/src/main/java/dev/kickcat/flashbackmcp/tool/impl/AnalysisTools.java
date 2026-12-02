@@ -400,7 +400,7 @@ public final class AnalysisTools {
         }
         info.add("cameraKeys", keys);
 
-        int previews = Math.max(0, Math.min(8, a.intValue("preview_frames", 4)));
+        int previews = Math.max(0, Math.min(8, a.intValue("preview_frames", FlashbackMcpMod.config().lowEndMode ? 2 : 4)));
         if (previews == 0) {
             return CompletableFuture.completedFuture(ToolResults.json(info));
         }
@@ -412,6 +412,7 @@ public final class AnalysisTools {
         capture.width = Math.min(FlashbackMcpMod.config().captureWidth, 768);
         capture.height = (int) Math.round(capture.width * 9 / 16.0);
         capture.jpegQuality = (float) FlashbackMcpMod.config().jpegQuality;
+        FrameCapture.applyLimits(capture);
         List<String> reports = CaptureTools.reports(capture);
         return FrameCapture.submit(capture)
             .thenApply(frames -> CaptureTools.imagesResult(info, frames, capture, reports))
