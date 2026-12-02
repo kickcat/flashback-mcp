@@ -13,6 +13,7 @@
 | `mod/` | ม็อด Fabric (`flashback-mcp-<version>.jar`) ลงในเกม |
 | `relay/` | ตัวกลางบน VPS: Claude Code ต่อ MCP ที่นี่ เกมต่อออกมาหาที่นี่ |
 | `common/` | โค้ดที่ใช้ร่วมกัน: MCP protocol, shot planner, highlight finder, relay client |
+| `skills/flashback-director/` | Skill ของ Claude Code: ขั้นตอนทำงาน เทคนิคกล้อง การตัดต่อ และ reference ของ tool |
 | `Flashback/` | ซอร์ส Flashback สำหรับอ่านอ้างอิงเท่านั้น (ไม่อยู่ใน git เพราะ license) |
 
 ```
@@ -71,6 +72,21 @@ java -jar flashback-mcp-relay-0.1.0.jar --print-token
 claude mcp add --scope user --transport http flashback http://127.0.0.1:8765/mcp \
   --header "Authorization: Bearer <token>"
 ```
+
+## Skill สำหรับ Claude Code
+
+`skills/flashback-director/` สอน Claude ให้ทำงานแบบผู้ช่วยตัดต่อ:
+- ขั้นตอนทำงาน: วางแผน shot list → สร้าง scene → วางกล้อง → ดูภาพตรวจ → สรุปให้ผู้ใช้ export เอง
+- เทคนิคกล้องกว่า 30 แบบ พร้อม JSON ของ keyframe: orbit, push-in, crane, reveal, dolly zoom, whip pan, slow-mo/speed ramp, freeze, timelapse, FPV ฯลฯ
+- หลักการเลือกขนาดภาพ มุมกล้อง composition กฎ 180°/30° จังหวะการตัด และแม่แบบตามประเภทงาน (PvP, โชว์บิลด์, SMP, trailer, คลิปแนวตั้ง)
+
+ติดตั้ง (ใช้ได้ทุกโปรเจกต์บนเครื่องนั้น):
+
+```bash
+ln -sfn "$PWD/skills/flashback-director" ~/.claude/skills/flashback-director
+```
+
+Claude จะโหลด skill นี้เองเมื่อพูดถึง replay/Flashback/มุมกล้อง หรือเรียกตรงๆ ด้วย `/flashback-director <งานที่ต้องการ>`
 
 ## Tools หลัก
 

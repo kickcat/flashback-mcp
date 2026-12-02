@@ -76,7 +76,7 @@ public final class AnalysisTools {
             a -> ToolResults.json(ScanStore.summary(scan(), a.intValue("max_highlights", 15))));
 
         r.registerQuiet("find_highlights",
-            "Re-ranks highlights from the scan with your own window length and event weights, e.g. weights {\"kill\": 10, \"explosion\": 2}.",
+            "Re-ranks highlights from the scan with your own window length and event weights, e.g. weights {\"player_death\": 15, \"explosion\": 2}.",
             Schema.object()
                 .integer("window_seconds", "Highlight window length (default 20)")
                 .integer("max", "Max results (default 15)")
@@ -87,7 +87,7 @@ public final class AnalysisTools {
         r.registerQuiet("query_events",
             "Lists scanned events, filtered by type, player and tick range.",
             Schema.object()
-                .stringArray("types", "Event types (e.g. kill, death, damage, explosion, totem, advancement, block_break, fast_travel, big_fall, gathering)")
+                .stringArray("types", "Event types: player_death, death, kill_message, damage, player_damage, crit, explosion, totem, advancement, challenge, title, lightning, boss, chat, block_break, fast_travel, big_fall, gathering")
                 .string("player", "Only events involving this player")
                 .integer("start_tick", "From tick").integer("end_tick", "To tick")
                 .integer("limit", "Max events (default 100)")
