@@ -40,6 +40,10 @@ Look-at math (eye `E` to target `T`, `d = T − E`):
 
 **Camera keyframes interpolate over output time.** In a section slowed with `tickrate`, the camera still moves at the pace of the final video. So a slow-mo section doesn't slow the camera down: keep camera moves inside slow-mo small.
 
+## Install and connection help
+
+If the user asks how to install, how to connect, or the tools say `game offline` or are missing, read **references/setup.md** and **do the VPS-side checks yourself** (relay status, port, firewall, token, `claude mcp list`). Give the user the finished config JSON with the real values filled in. Never write the token into a repo file.
+
 ## Workflow
 
 1. **Orient.** Run `get_status`. If no replay is open, `list_replays` then `open_replay`. Run `get_timeline` to see existing scenes and tracks, and `list_markers`, because the user's own recorded markers are strong hints.
@@ -148,4 +152,4 @@ Tell the user, in their language and briefly:
 - **Capture errors in fullscreen:** ask the user to leave fullscreen (F11).
 - **A seek that seems ignored:** seeks are asynchronous. Call `get_status` again, or wait a tick.
 - **make_shot framing report is poor** (low in-frame or high occlusion): change `angle`/`distance`/`height`, switch to `static`, or move the camera with `camera_position` (static).
-- **"Token rejected" or the relay is down:** that's on the VPS side. Check `systemctl status flashback-mcp-relay`.
+- **"Token rejected", the relay is down, or the game never connects:** follow references/setup.md.
