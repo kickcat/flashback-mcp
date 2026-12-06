@@ -2,6 +2,8 @@
 
 An addon for [Flashback](https://modrinth.com/mod/flashback) (Minecraft 26.2, Fabric) that lets an AI assistant work as your **assistant editor and camera operator**. The AI can place markers and camera keyframes (orbits, follows, cranes, reveals, slow-mo), set in/out points, build scenes, change visuals and shaders, and look through the camera to check its work. You review the result in Flashback and **export it yourself**: the AI never exports.
 
+New in 0.3: the AI can also **record new footage** in a live world. It reads the area (walkable map, server NPCs, holograms, signs, portals), plans a walking tour, and either walks your player along it (auto mode) or shows you the way with an on-screen arrow (guide mode) while Flashback records.
+
 It works with **any MCP client**: Claude Code, Claude Desktop, OpenAI Codex, Gemini CLI, Cursor, VS Code (Copilot), Windsurf, Zed, opencode, LM Studio, Cline and others.
 
 > Not affiliated with Flashback, Mojang or Microsoft. Flashback is required and is installed separately.
@@ -65,8 +67,19 @@ For Claude Code it is also an installable Skill. The mod copies it to `~/.flashb
 | See | `screenshot`, `sample_frames`, `top_down_map` |
 | Analysis | `scan_replay`, `get_scan_summary`, `find_highlights`, `query_events`, `get_trajectory`, `make_shot` |
 | Jobs | `job_status`, `wait_job`, `cancel_job`, `list_jobs` |
+| Live world | `get_player_state`, `scan_area`, `find_path`, `plan_tour`, `run_script`, `script_status`, `stop_script` |
 
 Every edit is a single undo step in Flashback named `AI: ...`, so Ctrl+Z works as usual.
+
+## Recording with scripts (live world)
+
+Ask the AI something like "record the lobby". It scans the area, shows you a tour plan (stops, time, mode), and after you agree runs a script while Flashback records. Every stop leaves a marker, so the AI can build shots from the new replay right away.
+
+- **Guide mode** works everywhere. You walk; the top of the screen shows an arrow, the distance and what to do.
+- **Auto mode** presses the movement keys for you, so the server sees ordinary movement. It is allowed only in singleplayer and on servers you allow yourself with `/fmcp allow` (then `/fmcp allow confirm`). The AI cannot grant this. **Many servers forbid automated movement: check their rules first.**
+- W, A, S, D, Space, Esc or `/fmcp stop` stops a script at once.
+- Scripts are JSON steps (walk, look, wait, jump, marker, record...), not code. They never send chat messages. Server commands such as `/lobby` need `/fmcp commands on` and must be on your list (`/fmcp commands add <name>`).
+- `/fmcp` shows the status. AI Log → Settings lists the allowed servers.
 
 ## Notes
 
@@ -118,3 +131,18 @@ Design notes: [PLAN.md](PLAN.md). License: [MIT](LICENSE).
 **AI อยู่อีกเครื่อง (เช่น VPS):** รัน `flashback-mcp-relay.jar` บนเซิร์ฟเวอร์ แล้วใช้ `--print-connect-string` เพื่อเอาลิงก์ `fmcp://...` จากนั้นในเกมเลือก **On another machine** → Paste → Connect (ดูหัวข้อ "AI on another machine" ด้านบน)
 
 ทุกคำสั่งที่แก้ไขไทม์ไลน์เป็น undo 1 ขั้นชื่อ `AI: ...` กด Ctrl+Z ได้ตามปกติ
+
+### อัดฉากด้วยสคริปต์ (0.3)
+
+สั่ง AI เช่น "อัดฉากใน lobby ให้หน่อย" AI จะ:
+1. สแกนพื้นที่ (แผนที่ทางเดิน, NPC, hologram, ป้าย, portal)
+2. เสนอเส้นทางทัวร์ให้คุณดูก่อน
+3. พอคุณตกลง ก็รันสคริปต์พร้อมอัด Flashback และปัก marker ทุกจุดที่ผ่าน เพื่อให้ไปวางกล้องต่อใน replay ได้ทันที
+
+- **โหมด guide:** คุณเดินเอง จอบอกทางด้วยลูกศร ระยะทาง และสิ่งที่ต้องทำ ใช้ได้ทุกเซิร์ฟเวอร์
+- **โหมด auto:** ระบบกดปุ่มเดินให้เหมือนคนกด
+  - ใช้ได้เฉพาะ singleplayer หรือเซิร์ฟเวอร์ที่คุณพิมพ์ `/fmcp allow` แล้วตามด้วย `/fmcp allow confirm` เอง
+  - AI อนุญาตตัวเองไม่ได้
+  - **หลายเซิร์ฟเวอร์ห้ามใช้ระบบเดินอัตโนมัติ ควรเช็กกฎก่อน**
+- **หยุดสคริปต์:** กด W A S D, Space, Esc หรือพิมพ์ `/fmcp stop` แล้วหยุดทันที
+- **สคริปต์เป็นข้อมูล JSON ไม่ใช่โค้ด:** ไม่พิมพ์แชทเอง ส่วนคำสั่งอย่าง `/lobby` ต้องเปิดด้วย `/fmcp commands on` และคำสั่งนั้นต้องอยู่ในรายการที่อนุญาต (`/fmcp commands add <ชื่อ>`)
