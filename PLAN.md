@@ -362,7 +362,7 @@ Claude ไม่ export หมายเหตุสำหรับผู้ใ�
   - `--print-connect-string [--host]`
   - log `game connected` / `disconnected` / `rejected` ลง journald
 - **ชื่อกลาง:** undo และชื่อ track เปลี่ยนจาก `Claude: ...` เป็น `AI: ...`
-- **License:** MIT (ไม่รวม Flashback)
+- **License:** Apache-2.0 พร้อมไฟล์ NOTICE ที่บังคับให้ใส่เครดิต (ไม่รวม Flashback)
 - **แก้บั๊กที่เจอตอนทดสอบ:**
   - capture ที่ต่อกันติดๆ ค้าง 2 นาที เพราะตอน seek กลับ Flashback ยังแสดง loading screen อยู่ จึงไม่ปล่อย UI → ตอนนี้รอให้ seek เสร็จก่อน
   - `sample_frames` เมื่อ frames=1 ไปใช้เส้นทางของ screenshot

@@ -105,7 +105,13 @@ JDK 25 is required.
 | `common/` | shared code: MCP protocol, stdio bridge, agent configs, shot planner, highlight finder |
 | `skills/flashback-director/` | the AI guide (Skill), bundled into the jars |
 
-Design notes: [PLAN.md](PLAN.md). License: [MIT](LICENSE).
+Design notes: [PLAN.md](PLAN.md).
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, modify and share this project, including in your own mods or tools, **as long as you give credit**: keep the [NOTICE](NOTICE) file (or credit "flashback-mcp by Kickcat.dev" with a link to this repository) and say what you changed.
+
+สัญญาอนุญาต Apache 2.0: นำไปใช้ แก้ไข หรือแจกต่อได้ รวมถึงเอาไปใส่ในโปรเจกต์ของตัวเอง **แต่ต้องใส่เครดิต** โดยเก็บไฟล์ NOTICE ไว้ หรือเขียนเครดิต "flashback-mcp by Kickcat.dev" พร้อมลิงก์มาที่รีโปนี้ และบอกด้วยว่าแก้อะไรไปบ้าง
 
 ---
 
