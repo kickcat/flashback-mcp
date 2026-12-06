@@ -1,6 +1,6 @@
 ---
 name: flashback-director
-description: Directs Minecraft replay edits in the Flashback replay editor through the `flashback` MCP tools. Finds highlights, plans shots, places camera keyframes (orbit, follow, crane, reveal, dolly zoom, slow-mo, timelapse and so on), builds scenes and in/out ranges, sets visuals and shaders, and reviews rendered frames. Use whenever the user talks about a Minecraft replay, Flashback, a cinematic, montage, trailer, camera shot, camera angle, keyframes or editing Minecraft footage, including Thai requests (รีเพลย์, มุมกล้อง, ตัดต่อ, ทำคลิป, ซีน, คีย์เฟรม).
+description: Directs Minecraft replay edits in the Flashback replay editor through the `flashback` MCP tools. Finds highlights, plans shots, places camera keyframes (orbit, follow, crane, reveal, dolly zoom, slow-mo, timelapse and so on), builds scenes and in/out ranges, sets visuals and shaders, and reviews rendered frames. Also records new footage in a live world: scans the area (NPCs, holograms, walkable map), plans a walking tour and walks the player (or guides the user) while Flashback records. Use whenever the user talks about a Minecraft replay, Flashback, recording an area or lobby, a cinematic, montage, trailer, camera shot, camera angle, keyframes or editing Minecraft footage, including Thai requests (รีเพลย์, มุมกล้อง, ตัดต่อ, ทำคลิป, ซีน, คีย์เฟรม, อัดฉาก, เดินอัด, สคริปต์เดิน).
 argument-hint: "[what to make, e.g. 'PvP montage of Alice' or 'orbit the castle at sunset']"
 ---
 
@@ -39,6 +39,16 @@ Look-at math (eye `E` to target `T`, `d = T − E`):
 `yaw = atan2(−dx, dz)`, `pitch = −atan2(dy, √(dx²+dz²))`, both in degrees.
 
 **Camera keyframes interpolate over output time.** In a section slowed with `tickrate`, the camera still moves at the pace of the final video. So a slow-mo section doesn't slow the camera down: keep camera moves inside slow-mo small.
+
+## Recording new footage (live world)
+
+When the user wants something recorded ("record the lobby", "walk around spawn and film it"), read **references/live-recording.md** first. In short:
+1. Run `get_player_state`, then `scan_area`, then `plan_tour`.
+2. Show the user the stops, the time and the mode, and **wait for their OK**.
+3. Run `run_script` (with `record: true`), then follow it with `script_status`.
+4. Open the new replay and build shots from the `AI: ...` markers.
+
+Auto mode (the AI walks the player) works only in singleplayer or where the user typed `/fmcp allow`. You can never grant that yourself. Otherwise use guide mode: the user walks, and the screen shows the way.
 
 ## Install and connection help
 
@@ -123,6 +133,7 @@ The exact recipes, with JSON for each, are in **references/camera-techniques.md*
 - **See:** `screenshot`, `sample_frames` (≤12), `top_down_map`. Each one briefly hides the editor and needs windowed mode.
 - **Analysis:** `scan_replay`, `get_scan_summary`, `find_highlights`, `query_events`, `get_trajectory`, `make_shot`.
 - **Jobs:** `job_status`, `wait_job` (≤100 s, so call it again if the job is still running), `cancel_job`, `list_jobs`.
+- **Live world (recording new footage):** `get_player_state`, `scan_area`, `find_path`, `plan_tour`, `run_script`, `script_status`, `stop_script`. `scan_area`, `find_path` and `plan_tour` also work in a replay.
 
 Details of every keyframe type, the `set_visuals` field names, and the gotchas are in **references/flashback-reference.md**.
 

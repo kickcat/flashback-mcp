@@ -9,12 +9,18 @@ import dev.kickcat.flashbackmcp.common.mcp.McpJsonRpc;
 import dev.kickcat.flashbackmcp.config.ModConfig;
 import dev.kickcat.flashbackmcp.flashback.MarkerStore;
 import dev.kickcat.flashbackmcp.job.Jobs;
+import dev.kickcat.flashbackmcp.live.LiveCommands;
+import dev.kickcat.flashbackmcp.live.ScriptHud;
+import dev.kickcat.flashbackmcp.live.ScriptRunner;
 import dev.kickcat.flashbackmcp.setup.LocalSetup;
 import dev.kickcat.flashbackmcp.common.relay.RelayClient;
 import dev.kickcat.flashbackmcp.tool.ToolRegistry;
 import dev.kickcat.flashbackmcp.tool.Tools;
 import dev.kickcat.flashbackmcp.ui.ActivityLog;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -53,11 +59,14 @@ public class FlashbackMcpMod implements ClientModInitializer {
                 markOnboarded();
                 FrameCapture.tick();
                 Jobs.tickAll();
+                ScriptRunner.tickAll();
             } catch (Throwable t) {
                 LOGGER.error("flashback-mcp tick failed", t);
             }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopConnection());
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> LiveCommands.register(dispatcher));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("flashback-mcp", "script"), ScriptHud::render);
     }
 
     private static void startConnection() {

@@ -284,6 +284,36 @@ final class ConnectPanel {
             + "a 2 s pause between captures so the game can respond, and a slower, lighter replay scan. "
             + "The game still pauses briefly while each frame renders. Don't minimize Minecraft while the AI works.");
 
+        ImGui.spacing();
+        ImGui.text("Live-world scripts (AI walks or guides you while recording)");
+        coloured(GREY, "Guide mode (you walk, the screen shows where) works everywhere. Auto mode (the AI presses the movement keys) "
+            + "works in singleplayer and on servers you allow by typing /fmcp allow in chat while on that server. "
+            + "Many servers forbid automated movement: check their rules. W/A/S/D, Space, Esc or /fmcp stop always stops a script.");
+        if (config.scriptServers.isEmpty()) {
+            coloured(GREY, "Allowed servers: none besides singleplayer");
+        } else {
+            String remove = null;
+            for (String server : config.scriptServers) {
+                ImGui.bulletText(server);
+                ImGui.sameLine();
+                if (ImGui.smallButton("Remove##srv" + server)) {
+                    remove = server;
+                }
+            }
+            if (remove != null) {
+                config.scriptServers.remove(remove);
+                config.save();
+                setAction(true, "AI scripts may no longer move the player on " + remove);
+            }
+        }
+        if (ImGui.checkbox("Scripts may send these commands##scriptCommands", config.scriptCommands)) {
+            config.scriptCommands = !config.scriptCommands;
+            config.save();
+        }
+        ImGui.sameLine();
+        ImGui.text(config.scriptAllowedCommands.isEmpty() ? "(none)" : "/" + String.join(", /", config.scriptAllowedCommands));
+        coloured(GREY, "Change the list with /fmcp commands add <name> or /fmcp commands remove <name>. Scripts never send chat messages.");
+
         if (ImGui.collapsingHeader("Advanced##advanced")) {
             ImGui.inputInt("Local port##port", port);
             if (port.get() != config.directPort && ImGui.button("Apply port##applyPort")) {

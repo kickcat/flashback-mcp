@@ -4,7 +4,9 @@
   "package": "dev.kickcat.flashbackmcp.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AccessorTextDisplay",
     "MixinExportDoneWindow",
+    "MixinKeyboardInput",
     "MixinMainMenuBar",
     "MixinReplayServer",
     "MixinWindowType"

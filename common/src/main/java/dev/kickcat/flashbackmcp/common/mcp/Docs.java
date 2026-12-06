@@ -42,7 +42,10 @@ public final class Docs {
             "flashback-director/references/flashback-reference.md"),
         new Doc("setup", "flashback://docs/setup", "Setup and connection help",
             "How the mod connects to AI clients (local or remote relay) and how to diagnose 'game offline' or missing tools.",
-            "flashback-director/references/setup.md"));
+            "flashback-director/references/setup.md"),
+        new Doc("live", "flashback://docs/live-recording", "Live recording",
+            "Recording new footage in a live world: scan_area, plan_tour, run_script (auto or guide mode), permissions, script steps, examples.",
+            "flashback-director/references/live-recording.md"));
 
     public static final List<Prompt> PROMPTS = List.of(
         new Prompt("make_montage", "Make a montage",
@@ -57,6 +60,9 @@ public final class Docs {
         new Prompt("review_scene", "Review the current scene",
             "Render frames of the current scene, check framing and motion, and fix problems.",
             List.of()),
+        new Prompt("record_area", "Record an area",
+            "Scan the live world around the player, plan a walking tour past the interesting places, and record it with Flashback.",
+            List.of(new PromptArg("what", "What to record, e.g. 'the lobby' (optional)", false))),
         new Prompt("connect_help", "Connection help",
             "Diagnose why the game is not connected or tools are missing.",
             List.of()));
@@ -212,6 +218,11 @@ public final class Docs {
             case "review_scene" -> "Review the current Flashback scene: call get_timeline, render it with sample_frames "
                 + "(use_keyframes true, 8 frames), check framing, occlusion, horizon and motion speed against the guide's "
                 + "checklist, fix what is wrong, and report what you changed.";
+            case "record_area" -> "Record " + (arg(arguments, "what", "x", "").isEmpty() ? "the area around my player"
+                    : arg(arguments, "what", "", "")) + " in my live world with Flashback.\n"
+                + "Read get_guide topic 'live' first. Check get_player_state, scan_area, then plan_tour; show me the stops, the time "
+                + "and the mode (auto only if allowed here, else guide) and wait for my OK before run_script. Follow it with "
+                + "script_status, then open the new replay and use the AI markers to build shots.";
             case "connect_help" -> "Help me connect: read get_guide topic 'setup', check the connection (get_status or relay_status) "
                 + "and walk me through fixing it.";
             default -> null;
@@ -219,7 +230,7 @@ public final class Docs {
         if (text == null) {
             return null;
         }
-        Doc guide = DOCS.get(0);
+        Doc guide = name.equals("record_area") ? byTopicOrUri("live") : DOCS.get(0);
         String full = text + "\n\nFollow this guide:\n\n" + text(guide);
 
         JsonObject content = new JsonObject();

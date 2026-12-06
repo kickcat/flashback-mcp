@@ -22,7 +22,8 @@ public final class ToolProfiles {
         "get_timeline", "set_in_out", "add_marker", "add_keyframes", "remove_keyframes",
         "create_scene", "switch_scene", "undo",
         "screenshot", "sample_frames",
-        "scan_replay", "wait_job", "find_highlights", "make_shot", "set_visuals");
+        "scan_replay", "wait_job", "find_highlights", "make_shot", "set_visuals",
+        "get_player_state", "scan_area", "plan_tour", "run_script", "script_status", "stop_script", "recording");
 
     private ToolProfiles() {
     }

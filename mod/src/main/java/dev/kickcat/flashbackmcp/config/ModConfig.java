@@ -77,6 +77,21 @@ public final class ModConfig {
         return this.lowEndMode ? 60 : 400;
     }
 
+    /**
+     * Servers where AI scripts may move the player ("host" or "host:port", lower case). Singleplayer
+     * worlds are always allowed. Only the user can add servers (/fmcp allow), never the AI.
+     */
+    public java.util.List<String> scriptServers = new java.util.ArrayList<>();
+
+    /** Whether scripts may send server commands at all (only those in scriptAllowedCommands). */
+    public boolean scriptCommands = false;
+
+    /** Command names scripts may send, without the slash (e.g. "lobby"). */
+    public java.util.List<String> scriptAllowedCommands = new java.util.ArrayList<>(java.util.List.of("lobby", "hub", "spawn"));
+
+    /** Longest a script may run. */
+    public int scriptMaxMinutes = 20;
+
     /** Whether the AI Log window is open in the editor. */
     public boolean logWindowOpen = true;
 
@@ -108,6 +123,15 @@ public final class ModConfig {
         }
         if (config.localToken == null || config.localToken.isBlank()) {
             config.localToken = newToken();
+        }
+        if (config.scriptServers == null) {
+            config.scriptServers = new java.util.ArrayList<>();
+        }
+        if (config.scriptAllowedCommands == null) {
+            config.scriptAllowedCommands = new java.util.ArrayList<>();
+        }
+        if (config.scriptMaxMinutes <= 0) {
+            config.scriptMaxMinutes = 20;
         }
         if (config.toolProfile == null) {
             config.toolProfile = "full";

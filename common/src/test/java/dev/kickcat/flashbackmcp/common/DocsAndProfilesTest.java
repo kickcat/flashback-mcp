@@ -76,7 +76,7 @@ class DocsAndProfilesTest {
     void resourcesAndPrompts() {
         JsonArray resources = call("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/list\"}", null)
             .getAsJsonObject("result").getAsJsonArray("resources");
-        assertEquals(5, resources.size());
+        assertEquals(6, resources.size());
         JsonObject read = call("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/read\",\"params\":{\"uri\":\"flashback://docs/editing\"}}", null);
         assertTrue(read.getAsJsonObject("result").getAsJsonArray("contents").get(0).getAsJsonObject().get("text").getAsString().contains("180"));
         assertEquals(-32002, call("{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/read\",\"params\":{\"uri\":\"flashback://nope\"}}", null)

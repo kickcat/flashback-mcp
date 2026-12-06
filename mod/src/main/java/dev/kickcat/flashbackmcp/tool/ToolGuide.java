@@ -25,6 +25,9 @@ public final class ToolGuide {
         - Every captured frame comes with a text report (camera pose, where players are on screen, hidden or not): \
         use it even if you cannot see images.
         - "game offline" means Minecraft is not running: tell the user once and stop.
+        - Live worlds (not a replay): get_player_state, scan_area, find_path, plan_tour and run_script record NEW footage \
+        (read get_guide topic "live"). Auto mode moves the player only where the user allowed it (/fmcp allow); otherwise \
+        use guide mode. Show the plan and get the user's OK before moving their player.
 
         Typical workflow: get_status -> open_replay if needed -> scan_replay + wait_job -> find_highlights -> \
         for each moment: create_scene, make_shot (orbit/follow/side/flyby/static/crane/top_down/front), check the \

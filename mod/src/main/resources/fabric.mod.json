@@ -3,7 +3,7 @@
   "id": "flashback-mcp",
   "version": "${version}",
   "name": "flashback-mcp",
-  "description": "Lets AI assistants (Claude, Codex, Gemini, Cursor and other MCP clients) arrange Flashback replay timelines: markers, camera keyframes, in/out, scenes and visuals. You export. Requires Flashback.",
+  "description": "Lets AI assistants (Claude, Codex, Gemini, Cursor and other MCP clients) arrange Flashback replay timelines (markers, camera keyframes, in/out, scenes, visuals) and record new footage by walking or guiding you through an area. You export. Requires Flashback.",
   "authors": ["Kickcat.dev"],
   "contact": {
     "sources": "https://github.com/kickcat/flashback-mcp"

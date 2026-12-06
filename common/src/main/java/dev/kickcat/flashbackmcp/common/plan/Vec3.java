@@ -41,6 +41,10 @@ public record Vec3(double x, double y, double z) {
         return sub(o).length();
     }
 
+    public double horizontalDistance(Vec3 o) {
+        return Math.hypot(this.x - o.x, this.z - o.z);
+    }
+
     public Vec3 normalize() {
         double len = length();
         return len < 1e-9 ? ZERO : scale(1.0 / len);

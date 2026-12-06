@@ -156,7 +156,8 @@ public final class ReplayTools {
             });
 
         r.registerQuiet("list_entities",
-            "Entities loaded around the camera at the current tick: players by default. Positions, health, distance.",
+            "Entities loaded around the camera (in a replay, at the current tick) or around the player (in a live world): players by default. "
+                + "Position, speed (blocks/s), size, state (sprinting, sneaking, flying...), health, distance.",
             Schema.object()
                 .bool("players_only", "Only players (default true)")
                 .number("radius", "Only within this many blocks of the camera (default unlimited)")
@@ -164,9 +165,12 @@ public final class ReplayTools {
                 .build(),
             ReplayTools::listEntities);
 
-        r.registerQuiet("get_entity", "Details of one entity (player name or UUID) at the current tick.",
+        r.registerQuiet("get_entity",
+            "Everything about one entity (player name or UUID), in a replay or a live world: position, velocity and speed, size, "
+                + "pose, attributes (movement_speed, scale, step_height, jump_strength, gravity), effects, equipment, custom name, "
+                + "hologram text, game mode and ping, and whether a player is a server NPC (not in the tab list).",
             Schema.object().string("entity", "Player name or entity UUID").required("entity").build(),
-            a -> ToolResults.json(Json.entity(findEntity(a.string("entity")), cameraPosition())));
+            a -> ToolResults.json(Json.entityDetail(findEntity(a.string("entity")), cameraPosition())));
     }
 
     // ------------------------------------------------------------------
@@ -188,7 +192,20 @@ public final class ReplayTools {
                 + "make_shot with preview_frames 2, scan only the range you need, and never queue many captures at once.");
         }
         if (!inReplay) {
-            json.addProperty("hint", "No replay open. Use list_replays and open_replay.");
+            String server = dev.kickcat.flashbackmcp.live.LiveGuard.serverKey();
+            if (server != null && Minecraft.getInstance().player != null) {
+                json.addProperty("inWorld", server);
+                json.addProperty("aiMayMovePlayer", dev.kickcat.flashbackmcp.live.LiveGuard.autoMoveAllowed());
+                var script = dev.kickcat.flashbackmcp.live.ScriptRunner.current();
+                if (script != null && script.isRunning()) {
+                    json.addProperty("script", "running (see script_status)");
+                }
+                json.addProperty("hint", "In a live world (not a replay). Live tools: get_player_state, scan_area, find_path, plan_tour, "
+                    + "run_script, script_status, stop_script, recording. Read get_guide topic \"live\" first. "
+                    + "To edit a replay: list_replays and open_replay.");
+            } else {
+                json.addProperty("hint", "No replay open. Use list_replays and open_replay.");
+            }
             return ToolResults.json(json);
         }
         ReplayServer server = FB.server();
@@ -361,7 +378,9 @@ public final class ReplayTools {
     }
 
     private static JsonObject listEntities(Args a) {
-        FB.server();
+        if (Minecraft.getInstance().level == null) {
+            throw new ToolException("Not in a world or replay");
+        }
         boolean playersOnly = a.bool("players_only", true);
         double radius = a.doubleValue("radius", Double.MAX_VALUE);
         int limit = a.intValue("limit", 50);
@@ -382,7 +401,9 @@ public final class ReplayTools {
             array.add(Json.entity(entity, from));
         }
         JsonObject json = new JsonObject();
-        json.addProperty("tick", FB.server().getReplayTick());
+        if (FB.inReplay()) {
+            json.addProperty("tick", FB.server().getReplayTick());
+        }
         json.addProperty("count", entities.size());
         json.add("entities", array);
         return ToolResults.json(json);
@@ -390,7 +411,9 @@ public final class ReplayTools {
 
     /** Finds a loaded entity by UUID or (player) name, case-insensitive. */
     public static Entity findEntity(String query) {
-        FB.server();
+        if (Minecraft.getInstance().level == null) {
+            throw new ToolException("Not in a world or replay");
+        }
         LocalPlayer self = Minecraft.getInstance().player;
         UUID uuid = null;
         try {
@@ -413,7 +436,31 @@ public final class ReplayTools {
         if (byName != null) {
             return byName;
         }
-        throw new ToolException("No loaded entity '" + query + "' at this tick. It may be far away or not present yet; "
-            + "seek to a moment where it is near the camera, or use list_entities.");
+        // Any entity by its (custom) name, ignoring colours and quotes; nearest match wins.
+        String q = lower.replaceAll("\u00a7.", "").replace("\"", "").trim();
+        Entity near = null;
+        double best = Double.MAX_VALUE;
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (entity == self) {
+                continue;
+            }
+            String name = entity.getName().getString().toLowerCase(Locale.ROOT).replaceAll("\u00a7.", "").replace("\"", "").trim();
+            if (!q.isEmpty() && (name.equals(q) || name.contains(q))) {
+                double d = self == null ? 0 : entity.distanceToSqr(self);
+                if (name.equals(q)) {
+                    d -= 1e9;
+                }
+                if (d < best) {
+                    best = d;
+                    near = entity;
+                }
+            }
+        }
+        if (near != null) {
+            return near;
+        }
+        throw new ToolException("No loaded entity '" + query + "'" + (FB.inReplay() ? " at this tick" : " nearby")
+            + ". It may be far away or not present yet; " + (FB.inReplay() ? "seek to a moment where it is near the camera, or " : "")
+            + "use list_entities.");
     }
 }
