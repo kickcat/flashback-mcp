@@ -27,7 +27,7 @@ public interface ToolHost {
     }
 
     default String serverVersion() {
-        return "0.3.0";
+        return "0.3.1";
     }
 
     /** Free-form instructions returned in initialize (shown to the model). */

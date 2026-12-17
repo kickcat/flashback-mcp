@@ -68,7 +68,17 @@ class McpJsonRpcTest {
         assertEquals("echo", listed.get(1).getAsJsonObject().get("name").getAsString());
 
         JsonObject result = call("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"hi\"}}}");
-        assertEquals("hi", result.getAsJsonObject("result").getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());
+        // the first working tool call of a session carries the main guide in front of its own result
+        var content = result.getAsJsonObject("result").getAsJsonArray("content");
+        assertEquals(2, content.size());
+        assertTrue(content.get(0).getAsJsonObject().get("text").getAsString().contains("main guide"));
+        assertEquals("hi", content.get(1).getAsJsonObject().get("text").getAsString());
+
+        // ...and only the first one
+        JsonObject again = call("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"yo\"}}}");
+        var second = again.getAsJsonObject("result").getAsJsonArray("content");
+        assertEquals(1, second.size());
+        assertEquals("yo", second.get(0).getAsJsonObject().get("text").getAsString());
     }
 
     @Test

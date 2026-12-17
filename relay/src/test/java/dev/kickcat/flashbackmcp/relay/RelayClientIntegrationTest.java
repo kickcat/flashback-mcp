@@ -141,7 +141,7 @@ class RelayClientIntegrationTest {
         assertTrue(names.contains("\"relay_status\""), names);
 
         JsonObject echo = mcp("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"สวัสดี\"}}}");
-        assertEquals("echo: สวัสดี", echo.getAsJsonObject("result").getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());
+        assertEquals("echo: สวัสดี", echo.getAsJsonObject("result").getAsJsonArray("content").asList().getLast().getAsJsonObject().get("text").getAsString());
 
         // Several calls at once (long-poll hands them out one by one).
         List<CompletableFuture<JsonObject>> parallel = new java.util.ArrayList<>();
@@ -200,7 +200,7 @@ class RelayClientIntegrationTest {
             }
         }
         assertNotNull(echo, "client never reconnected: " + this.client.status() + " " + this.events);
-        assertEquals("echo: back", echo.getAsJsonObject("result").getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());
+        assertEquals("echo: back", echo.getAsJsonObject("result").getAsJsonArray("content").asList().getLast().getAsJsonObject().get("text").getAsString());
     }
 
     @Test

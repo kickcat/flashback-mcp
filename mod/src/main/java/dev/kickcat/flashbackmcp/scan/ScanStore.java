@@ -24,7 +24,7 @@ import java.util.UUID;
 /** Scan results per replay, kept in memory and on disk (config/flashback-mcp/scans). */
 public final class ScanStore {
 
-    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeSpecialFloatingPointValues().create();
 
     /** Everything a scan learned about one replay. Merged across partial scans. */
     public static final class ScanData {

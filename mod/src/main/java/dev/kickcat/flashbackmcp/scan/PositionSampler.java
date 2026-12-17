@@ -54,11 +54,16 @@ public final class PositionSampler {
                 for (Entity entity : level.getAllEntities()) {
                     if (entity instanceof Player player && !(entity instanceof ReplayPlayer)) {
                         SAMPLES.add(new Sample(tick, player.getName().getString(), player.getUUID().toString(), dimension,
-                            player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getHealth()));
+                            player.getX(), player.getY(), player.getZ(), finite(player.getYRot()), finite(player.getHealth())));
                     }
                 }
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /** Replays can carry NaN health or rotation (server-side custom health); keep scan data JSON-safe. */
+    private static float finite(float value) {
+        return Float.isFinite(value) ? value : 0f;
     }
 }

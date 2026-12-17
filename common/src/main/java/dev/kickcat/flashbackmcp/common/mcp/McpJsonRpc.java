@@ -28,6 +28,12 @@ public final class McpJsonRpc {
     private volatile String defaultProfile = ToolProfiles.FULL;
     private volatile String lastClientName;
     private volatile long lastActivityMillis;
+    /** True once the AI has been given the main guide in this session (see {@link #withGuide}). */
+    private volatile boolean guideDelivered;
+    /** Tools that do not need the guide first: status checks and the guide itself. */
+    private static final java.util.Set<String> NO_GUIDE_NEEDED = java.util.Set.of(
+        "get_status", "relay_status", "list_cached", "get_cached", "list_replays", "job_status", "list_jobs",
+        "get_player_state", "stop_script", "script_status");
 
     public McpJsonRpc(ToolHost host, long callTimeoutMillis) {
         this.host = host;
@@ -104,7 +110,10 @@ public final class McpJsonRpc {
 
         try {
             return switch (method) {
-                case "initialize" -> resultResponse(id, initialize(params));
+                case "initialize" -> {
+                    this.guideDelivered = false;
+                    yield resultResponse(id, initialize(params));
+                }
                 case "ping" -> resultResponse(id, new JsonObject());
                 case "tools/list" -> {
                     JsonArray tools = new JsonArray();
@@ -199,8 +208,44 @@ public final class McpJsonRpc {
         JsonObject arguments = params.has("arguments") && params.get("arguments").isJsonObject()
             ? params.getAsJsonObject("arguments") : new JsonObject();
         if (Docs.GUIDE_TOOL.equals(name)) {
+            if (!arguments.has("topic") || "guide".equals(arguments.get("topic").getAsString())) {
+                this.guideDelivered = true;
+            }
             return Docs.callGuideTool(arguments);
         }
+        JsonObject result = runTool(name, arguments);
+        return withGuide(name, result);
+    }
+
+    /**
+     * Not every AI client shows the server's initialize instructions, so the first time a tool
+     * that does real work is used in a session, the main guide is put in front of its result.
+     */
+    private JsonObject withGuide(String name, JsonObject result) {
+        if (this.guideDelivered || NO_GUIDE_NEEDED.contains(name)) {
+            return result;
+        }
+        JsonObject guide = Docs.callGuideTool(new JsonObject());
+        if (guide.has("isError") && guide.get("isError").getAsBoolean()) {
+            return result;
+        }
+        this.guideDelivered = true;
+        JsonArray merged = new JsonArray();
+        JsonObject note = new JsonObject();
+        note.addProperty("type", "text");
+        note.addProperty("text", "[flashback-mcp] First tool call this session: here is the main guide (get_guide topic "
+            + "'guide'), included automatically. Read it, and use get_guide topic 'camera' before building camera moves. "
+            + "The result of your call follows after the guide.\n\n" + guide.getAsJsonArray("content").get(0)
+            .getAsJsonObject().get("text").getAsString());
+        merged.add(note);
+        if (result.has("content") && result.get("content").isJsonArray()) {
+            merged.addAll(result.getAsJsonArray("content"));
+        }
+        result.add("content", merged);
+        return result;
+    }
+
+    private JsonObject runTool(String name, JsonObject arguments) {
 
         CompletableFuture<JsonObject> future;
         try {
